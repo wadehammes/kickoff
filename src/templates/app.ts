@@ -477,6 +477,13 @@ export default manifest;
 // ---------------------------------------------------------------------------
 
 export const getDraftRoute = (previewSecretEnv: string): string => {
+  const condition = `searchParams.get("previewSecret") !== process.env.${previewSecretEnv}`;
+  // Biome keeps the condition on one line when the whole \`if\` fits in 80 columns.
+  const check =
+    `  if (${condition}) {`.length <= 80
+      ? `  if (${condition}) {`
+      : `  if (\n    ${condition}\n  ) {`;
+
   return `import { draftMode } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -484,9 +491,7 @@ export const GET = async (request: Request) => {
   const draft = await draftMode();
   const { searchParams } = new URL(request.url);
 
-  if (
-    searchParams.get("previewSecret") !== process.env.${previewSecretEnv}
-  ) {
+${check}
     return new Response("Invalid token", { status: 401 });
   }
 

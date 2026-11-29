@@ -23,6 +23,7 @@ export const DEFAULT_VERSIONS = {
   "@prismicio/client": "^7.23.1",
   "@prismicio/next": "^3.0.0",
   "@prismicio/react": "^3.5.1",
+  "@portabletext/react": "^8.0.1",
   "@svgr/webpack": "^8.1.0",
   "@tanstack/react-query": "^5.105.0",
   "@testing-library/dom": "^10.4.2",
@@ -48,6 +49,7 @@ export const DEFAULT_VERSIONS = {
   "jest-mock": "^30.5.2",
   knip: "^6.43.0",
   next: "^16.4.3",
+  "next-sanity": "^13.5.1",
   "next-intl": "^4.14.9",
   "postcss-flexbugs-fixes": "^5.0.2",
   "postcss-preset-env": "^11.6.1",
@@ -56,11 +58,13 @@ export const DEFAULT_VERSIONS = {
   "react-dom": "^19.3.1",
   "react-google-recaptcha": "^3.1.0",
   "react-hook-form": "^7.92.0",
+  sanity: "^6.24.0",
   "react-is": "^19.2.4",
   resend: "^6.35.0",
   "safe-json-stringify": "^1.2.0",
   "schema-dts": "^2.1.0",
   "server-only": "^0.0.1",
+  "styled-components": "^6.6.0",
   stylelint: "^18.0.0-next.0",
   "stylelint-config-css-modules": "^4.6.0",
   "stylelint-config-standard": "^41.0.0-next.0",
@@ -215,6 +219,7 @@ export const getPackageJson = (
 
   if (cms) {
     scripts[cms.typesScript.name] = cms.typesScript.command;
+    Object.assign(scripts, cms.scripts);
   }
 
   const pkg = {

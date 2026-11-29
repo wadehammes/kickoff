@@ -58,7 +58,7 @@ Cursor or Claude Code hooks run on every edit, so a rule that's written down is 
 
 ### Read-only reviewers
 
-Every project gets a `styling-reviewer` subagent, and a CMS project also gets a `contentful-reviewer` or `prismic-reviewer`. They live in `.claude/agents/` or `.cursor/agents/`. Each one reads its handbook page, checks the changed files against a fixed list, and returns only a verdict and one line per finding. The pages it read stay out of the main agent's context. They can't edit files or start other agents. `/handbook-review` runs them in parallel, and the agent runs the matching one before it finishes.
+Every project gets a `styling-reviewer` subagent, and a CMS project also gets a `contentful-reviewer`, `prismic-reviewer`, or `sanity-reviewer`. They live in `.claude/agents/` or `.cursor/agents/`. Each one reads its handbook page, checks the changed files against a fixed list, and returns only a verdict and one line per finding. The pages it read stay out of the main agent's context. They can't edit files or start other agents. `/handbook-review` runs them in parallel, and the agent runs the matching one before it finishes.
 
 ### A brand file for copy
 
@@ -132,7 +132,7 @@ kickoff starts by asking what kind of project it is (marketing site, careers or 
 
 | Option | Adds |
 | --- | --- |
-| CMS | `none` (default) keeps pages and copy in code. `contentful` adds the Contentful client, getters and parsers, draft mode routes, and type generation (`pnpm types:contentful`). `prismic` adds the Prismic client and page getters, pages built from slices with a slice simulator for the Page Builder, previews through Prismic's toolbar, a revalidation webhook, and model and type pulls (`pnpm types:prismic`). Content sites start with Contentful selected. |
+| CMS | `none` (default) keeps pages and copy in code. `contentful` adds the Contentful client, getters and parsers, draft mode routes, and type generation (`pnpm types:contentful`). `prismic` adds the Prismic client and page getters, pages built from slices with a slice simulator for the Page Builder, previews through Prismic's toolbar, a revalidation webhook, and model and type pulls (`pnpm types:prismic`). `sanity` keeps the schema in code under `src/sanity/schemaTypes/`, with a Studio you run with `pnpm studio` or host with `pnpm studio:deploy`, GROQ queries typed by Sanity TypeGen (`pnpm types:sanity`), draft mode routes, and a signed revalidation webhook. Content sites start with Contentful selected. |
 | i18n | English at `/` and Spanish at `/es` with next-intl. Copy in `src/copy/` is typed per language, so a missing translation fails the typecheck. Includes a language switcher. |
 | Google Analytics | GA through `@next/third-parties` |
 | Resend | The Resend email package and env vars |
@@ -233,7 +233,7 @@ pnpm next:agents-md                # index the Next.js docs into docs/nextjs.md
 pnpm dev
 ```
 
-With Contentful, run `pnpm types:contentful` after filling in the Contentful env vars. With Prismic, run `npx prismic init --repo <your-repository-name>` to connect the repository, then `pnpm types:prismic`.
+With Contentful, run `pnpm types:contentful` after filling in the Contentful env vars. With Prismic, run `npx prismic init --repo <your-repository-name>` to connect the repository, then `pnpm types:prismic`. With Sanity, fill in `SANITY_STUDIO_PROJECT_ID` and `SANITY_STUDIO_DATASET`, run `pnpm types:sanity`, and start the Studio with `pnpm studio`.
 
 ## Generating just a handbook
 
@@ -300,7 +300,8 @@ Claude pipeline projects are trunk-based on `main`:
 | `pnpm next:upgrade` | Upgrade Next.js and React to the latest minor with the official codemod |
 | `pnpm next:agents-md` | Refresh the Next.js docs index in `docs/nextjs.md` |
 | `pnpm test:e2e` | Playwright smoke and accessibility tests (browser tests add-on, or the pipeline) |
-| `pnpm types:contentful` / `pnpm types:prismic` | Regenerate CMS types (projects with that CMS) |
+| `pnpm types:contentful` / `pnpm types:prismic` / `pnpm types:sanity` | Regenerate CMS types (projects with that CMS) |
+| `pnpm studio` / `pnpm studio:deploy` | Run the Sanity Studio locally, or deploy it (Sanity projects) |
 
 The main folders:
 
@@ -309,7 +310,7 @@ docs/handbook/      project handbook; agents start at llms.md
 src/app/            routes (under src/app/[locale]/ with i18n)
 src/components/     components, each with styles, spec and page object
 src/copy/           page text and repeated content, kept out of components
-src/contentful/, src/prismic/  CMS client, getters and parsers (with that CMS)
+src/contentful/, src/prismic/, src/sanity/  CMS client, getters and parsers (with that CMS)
 src/lib/, src/utils/  shared helpers
 src/tests/          page objects, factories, mocks
 e2e/                Playwright tests (browser tests add-on, or the pipeline)
@@ -334,7 +335,7 @@ Templates and the generated handbook (`src/templates/docs.ts`) have to stay in s
 | `pnpm build` | Compile to `dist/` |
 | `pnpm dev` | Compile in watch mode |
 | `pnpm lint` / `pnpm lint:fix` | Biome |
-| `pnpm test` | Unit and integration tests, plus a matrix that generates all 1,344 combinations of tooling, hosting, test runner, CMS, and options and checks each one |
+| `pnpm test` | Unit and integration tests, plus a matrix that generates all 1,792 combinations of tooling, hosting, test runner, CMS, and options and checks each one |
 | `pnpm test:coverage` | The same tests with a coverage report. CI fails below 95% of lines, statements, and functions or 90% of branches |
 | `pnpm test:scaffold-e2e` | Run `kickoff handbook` end to end, then generate each fixture project, install it, run its CI checks and its handbook drift check, and build, serve and smoke-test the ones without a CMS |
 
