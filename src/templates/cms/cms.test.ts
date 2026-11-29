@@ -30,6 +30,8 @@ describe("CMS adapters", () => {
       /export const fetchPages[\s\S]*export const fetchPage\b/,
     );
     expect(cms.generatedPaths.length).toBeGreaterThan(0);
+    expect(cms.reviewer.description).toMatch(/\S/);
+    expect(cms.reviewer.checks.length).toBeGreaterThan(3);
     expect(cms.preview.routes().length).toBeGreaterThan(0);
     expect(cms.preview.routes().map(([route]) => route)).toContain(
       `src/app${cms.preview.exitPath}/route.ts`,

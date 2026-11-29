@@ -5,8 +5,9 @@ import { fileURLToPath } from "node:url";
 import type { ProjectAnswers } from "../types.js";
 import { getCms, listGeneratedPaths, usesCms } from "./cms/index.js";
 import type { CmsAdapter } from "./cms/types.js";
-import { getBaseBranch } from "./config.js";
+import { getAgentDir, getBaseBranch } from "./config.js";
 import { getHandbookChangePolicy } from "./docs.js";
+import { getReviewers } from "./reviewers.js";
 import { getTestRunner } from "./testRunner.js";
 
 const scaffoldAssetsDir = path.join(
@@ -1052,9 +1053,6 @@ Search the handbook for the feature area; read that chapter. Do not guess projec
 `;
 };
 
-export const getAgentDir = (a: ProjectAnswers): ".cursor" | ".claude" =>
-  a.agentTooling === "cursor" ? ".cursor" : ".claude";
-
 const getCommandsSection = (dir: string): string => `## Commands
 
 - \`/handbook-review [base branch or file paths]\` ([\`${dir}/commands/handbook-review.md\`](../commands/handbook-review.md)) reviews the branch against the handbook and reports findings without editing anything. Use it on code written outside an agent session, which never went through these hooks.
@@ -1159,6 +1157,10 @@ export const getHandbookReviewCommand = (a: ProjectAnswers): string => {
     ? "- Copy: user-facing text in `src/copy/` with no Spanish (`es`) entry, or a page with hard-coded strings instead of copy ([`docs/handbook/languages.md`](../../docs/handbook/languages.md)).\n"
     : "";
 
+  const reviewerHandOff = getReviewers(a)
+    .map((reviewer) => `\`${reviewer.name}\` for ${reviewer.handOff}`)
+    .join(", ");
+
   const frontmatter =
     a.agentTooling === "claude"
       ? '---\ndescription: Review the changes in this branch against docs/handbook and AGENTS.md.\nargument-hint: "[base branch or file paths]"\n---\n\n'
@@ -1202,6 +1204,8 @@ Read the whole changed file, not just the hunk, so you can tell new code from co
 ## 3. Run the linters
 
 Run \`pnpm exec biome check <changed files>\`. If the branch changes CSS, also run \`pnpm lint:css\`. Don't pass \`--write\` or \`--fix\`. Report failures in their own group instead of repeating them as findings, and spend the review on what the linters can't catch. When the diff is small, also run \`pnpm handbook:check\` and say whether it fails.
+
+Hand the changes to the read-only reviewers in \`${dir}/agents/\` that match them, in parallel: ${reviewerHandOff}. Pass each one the changed files it covers, add its findings to your report, and don't repeat them as your own.
 
 ## 4. Check the changed lines
 

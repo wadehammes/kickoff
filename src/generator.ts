@@ -167,6 +167,7 @@ import {
   getRefreshContentAccessSpec,
   getRefreshContentPage,
   getReleaseWorkflow,
+  getReviewerFiles,
   getRichTextDocumentFactory,
   getRuntimeVariablesJson,
   getScaffoldSh,
@@ -495,6 +496,11 @@ export const generateProject = async (
     await write(".githooks/commit-msg", getGithooksCommitMsg(), {
       executable: true,
     });
+  }
+
+  // ── Read-only reviewer agents ─────────────────────────────────────────────
+  for (const [file, content] of getReviewerFiles(a)) {
+    await write(file, content);
   }
 
   // ── public/ ────────────────────────────────────────────────────────────────

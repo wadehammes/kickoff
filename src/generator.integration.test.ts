@@ -341,6 +341,38 @@ describe("generateProject", () => {
   });
 
   it.each(["claude", "cursor"] as const)(
+    "adds read-only reviewer agents and points the handbook at them for %s",
+    async (agentTooling) => {
+      const root = await runInTemp(
+        baseAnswers({
+          agentTooling,
+          cms: "contentful",
+          projectName: `reviewers-${agentTooling}`,
+        }),
+      );
+      const read = (file: string) =>
+        readFileSync(path.join(root, file), "utf-8");
+      const dir = agentTooling === "claude" ? ".claude" : ".cursor";
+
+      expect(
+        existsSync(path.join(root, `${dir}/agents/styling-reviewer.md`)),
+      ).toBe(true);
+      expect(
+        existsSync(path.join(root, `${dir}/agents/contentful-reviewer.md`)),
+      ).toBe(true);
+      expect(read("docs/handbook/agent-workflow.md")).toContain(
+        "contentful-reviewer",
+      );
+      expect(read(`${dir}/commands/handbook-review.md`)).toContain(
+        "styling-reviewer",
+      );
+      expect(read(`${dir}/commands/handbook-review.md`)).toContain(
+        "contentful-reviewer",
+      );
+    },
+  );
+
+  it.each(["claude", "cursor"] as const)(
     "keeps the agent instructions in AGENTS.md, imported by CLAUDE.md, for %s",
     async (agentTooling) => {
       const root = await runInTemp(

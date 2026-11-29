@@ -596,6 +596,20 @@ See \`docs/handbook/contentful.md\` for full guidance.
   ],
   generatedPaths: ["src/contentful/types/"],
   handbook: { content: getHandbookContentful, file: "contentful.md" },
+  reviewer: {
+    checks: [
+      "**Generated types stay generated**: nothing under `src/contentful/types/` is edited by hand. A type mismatch is fixed in app code, or in the Contentful model followed by `pnpm types:contentful`.",
+      "**Only getters call the client**: `src/contentful/client.ts` is imported by `src/contentful/get*.ts` and nothing else. Pages and components call getters.",
+      "**Previews**: a getter passes `preview: true` when draft mode is on, so the preview client and token are used.",
+      "**Parsers between entries and components**: every rendered section or block has a `src/contentful/parse*.ts` parser, and components take parsed props, never raw entries.",
+      "**Parser shapes**: the terminal return literal ends in `satisfies ContentfulParseShape<T>`, and parsed types use `ContentfulTypeCheck` where they mirror Contentful fields. Assets go through `parseContentfulAsset`.",
+      "**New blocks are wired up**: the `ContentRenderer` handles the new content type, and the sections parser includes it in its content union.",
+      "**Rich text** renders through `RichText` from `src/contentful/richText.tsx`, or `documentToReactComponents` with shared options.",
+      "**Specs** build entries and rich text with factories (`richTextDocumentFactory`), not hand-written objects.",
+    ],
+    description:
+      "Read-only reviewer for Contentful code. Checks changes under src/contentful/ and the pages that use them against docs/handbook/contentful.md: no edits to generated types, only getters call the client, parsers with ContentfulParseShape between entries and components, and new blocks wired into the renderers. Use after changing getters, parsers, or Contentful-driven components, and from /handbook-review.",
+  },
   id: "contentful",
   imageHosts: [
     "images.ctfassets.net",
