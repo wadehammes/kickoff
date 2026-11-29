@@ -142,6 +142,8 @@ const SCENARIOS = TOOLINGS.flatMap((tooling) =>
         ...options,
         cms,
         bgColor: "#ffffff",
+        designDirection: "",
+        designSource: "",
         devPort: 3000,
         extraPackages: [],
         projectDescription: "",

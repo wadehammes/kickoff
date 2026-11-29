@@ -55,6 +55,23 @@ describe("DESIGN.md", () => {
     expect(rules).toMatch(/prefers-reduced-motion/);
   });
 
+  it("puts the design file under Sources and the description under Direction", () => {
+    const linked = getDesignMd(
+      answers({ designSource: "https://www.figma.com/design/abc/Site" }),
+    );
+    const described = getDesignMd(
+      answers({ designDirection: "Editorial, serif headings." }),
+    );
+
+    expect(linked).toContain(
+      "- **Design file:** https://www.figma.com/design/abc/Site",
+    );
+    expect(linked).not.toContain("## Direction");
+    expect(described).toContain("## Direction\n\nEditorial, serif headings.");
+    expect(getDesignMd(answers({}))).not.toContain("## Direction");
+    expect(described.split("\n")[0]).toContain(DESIGN_TEMPLATE_MARKER);
+  });
+
   it("adds a form recipe only when the project has forms", () => {
     expect(getDesignMd(answers({}))).not.toContain("**Form fields:**");
     expect(getDesignMd(answers({ includeForms: true }))).toContain(

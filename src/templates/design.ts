@@ -35,10 +35,20 @@ When sources disagree, the approved design file wins, then this file, then scree
 
 ## Sources
 
-- **Design file:** \`<link to the approved Figma file or other design source>\`
+- **Design file:** ${a.designSource || "`<link to the approved Figma file or other design source>`"}
 - **Tokens:** \`src/styles/variables.css\`
 
-## Tokens
+${
+  a.designDirection
+    ? `## Direction
+
+${a.designDirection}
+
+A brief from the person who set up the project, not a spec. Use it to choose between options until the sections below are filled in.
+
+`
+    : ""
+}## Tokens
 
 | Token | Use it for |
 | --- | --- |
