@@ -38,7 +38,8 @@ src/
     ├── i18n.ts           ← routing, request, proxy, [locale] root layout/pages, per-locale copy, LanguageSwitcher
     ├── lib.ts            ← schema.ts
     ├── brand.ts          ← BRAND.md: the site's voice, words, and facts; a template with writing rules until brand-setup fills it
-    ├── skills.ts         ← skills (create-component, brand-setup), written to .claude/skills/ or .cursor/skills/
+    ├── design.ts         ← DESIGN.md: what each variables.css token is for, type, layout, and recipes; a template until design-setup fills it
+    ├── skills.ts         ← skills (create-component, brand-setup, design-setup), written to .claude/skills/ or .cursor/skills/
     ├── reviewers.ts      ← read-only reviewer subagents (styling, plus the CMS adapter's), written to .claude/agents/ or .cursor/agents/
     ├── next.ts           ← next.config.ts
     ├── scripts.ts        ← scaffold.sh, verify-vercel...
@@ -74,6 +75,7 @@ Examples:
 - Add a package to a generated project → add it to `DEFAULT_VERSIONS` in `config.ts` (the refresh only updates packages listed there), and to `KEEP_PINNED` if it must stay exactly pinned
 - Change a rule in `css.md` (`getHandbookCss`) or a CMS handbook page → update the matching check in `src/templates/reviewers.ts` or the adapter's `reviewer.checks`. Change how components are built (`components.md`, `react.md`, `testing.md`, or a CMS page's checklist) → update `create-component` in `src/templates/skills.ts` or the adapter's `componentSkill`. A reviewer lists the files it reads first, and the generation matrix fails if one doesn't exist
 - Change the sections of `BRAND.md` (`brand.ts`) → update the interview in `brand-setup` (`skills.ts`) so it still fills every section. Keep the `BRAND.md` sentence in `getAgentsMd` short; with the pipeline on, the always-loaded context has about 30 tokens to spare
+- Add, rename, or remove a token in `getVariablesCSS` (`styles.ts`) → update its row in `getTokenRoles` (`design.ts`). The generation matrix fails if `DESIGN.md` names a token `variables.css` doesn't define. Values never go in `DESIGN.md`
 - Change the `/handbook-review` command (`getHandbookReviewCommand` in `agents.ts`) → keep its list of hook rules in step with the hooks tables in `getClaudeHooksReadme` / `getCursorHooksReadme`
 - Change the Claude pipeline (`includeClaudePipeline`: workflows in `github.ts`, quality gate in `agents.ts`, Playwright in `testing.ts`) → update `getHandbookPipelineSection` / `getPipeline*` helpers in `docs.ts` (rendered into `releases.md`), `getClaudePipelineInstructions` (generated `AGENTS.md`), `getWorkingWithClaudeGuide` (`docs/working-with-claude.md` for non-technical requesters), root `README.md`, and `fixtures/scaffold-e2e/claude-pipeline.json` if answers change
 

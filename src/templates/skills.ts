@@ -2,6 +2,7 @@ import type { ProjectAnswers } from "../types.js";
 import { BRAND_TEMPLATE_MARKER } from "./brand.js";
 import { getCms } from "./cms/index.js";
 import { getAgentDir, usesPlaywright } from "./config.js";
+import { DESIGN_TEMPLATE_MARKER } from "./design.js";
 import { getReviewers } from "./reviewers.js";
 
 /**
@@ -21,6 +22,7 @@ const getCreateComponentSkill = (a: ProjectAnswers): Skill => {
   const reviewers = getReviewers(a).map((reviewer) => `\`${reviewer.name}\``);
   const readFirst = [
     ["BRAND.md", "what the site says and how it sounds"],
+    ["DESIGN.md", "how it looks: tokens, type, layout, and component recipes"],
     ["docs/handbook/components.md", "the component folder and the scaffold"],
     ["docs/handbook/react.md", "how components are written"],
     ["docs/handbook/css.md", "how they're styled"],
@@ -71,7 +73,7 @@ When two choices both fit, ask the engineer instead of picking.
 
 1. For a new component, run \`pnpm scaffold <Name>\` (PascalCase). Don't create the folder by hand.
 2. Write the component the way \`react.md\` and \`components.md\` describe: an arrow function with typed props, named and default exports, and a \`data-testid="rh<Name>"\` root.
-3. Style it in \`<Name>.module.css\` the way \`css.md\` describes.
+3. Style it in \`<Name>.module.css\` the way \`css.md\` describes, with the tokens and recipes in \`DESIGN.md\`. If you have a design file, screenshot, or mockup, match it, and say where you couldn't.
 4. Text a visitor reads goes in \`src/copy/\`, not in the component, written the way \`BRAND.md\` says. While its first line says \`${BRAND_TEMPLATE_MARKER}\`, start new copy with \`[Placeholder]\` and invent no facts.
 ${
   cms
@@ -156,9 +158,51 @@ Say which sections are filled in, which still have placeholders and what you'd n
     "fills in `BRAND.md` by interviewing the person who owns the brand. Run it before the site's first real copy",
 });
 
+const getDesignSetupSkill = (): Skill => ({
+  content: `---
+name: design-setup
+description: Fill in DESIGN.md and the tokens in src/styles/variables.css from a design file, screenshots, an existing site, or a few questions. Use when DESIGN.md still starts with ${DESIGN_TEMPLATE_MARKER}, when a new design or brand refresh arrives, or when asked to set the site's colors, fonts, or type scale.
+---
+
+# Design setup
+
+Values live in \`src/styles/variables.css\`. \`DESIGN.md\` says what each one is for and how components use them. Keep it that way: never copy a value into \`DESIGN.md\`.
+
+## Read these first
+
+- \`DESIGN.md\`: the sections to fill and the rules that apply now
+- \`src/styles/variables.css\`: the tokens and values the site has today
+- \`docs/handbook/css.md\`: how tokens are declared and used
+
+## 1. Find the source
+
+Ask what the design comes from, in this order of preference: an approved design file (if this session can read Figma, read its variables and text styles), screenshots or mockups, a live site to match, or answers to a few questions. Note the source under **Sources**.
+
+## 2. Tokens
+
+Update \`src/styles/variables.css\` from the source: colors, fonts, spacing, and the breakpoints where they change. Rename or remove a token only after searching \`src/\` for every use and updating them in the same change. Give each new token a row in the **Tokens** table saying what it's for. Fonts load through \`next/font\`, not CSS imports.
+
+## 3. Type, layout, and components
+
+Fill in **Type**, **Layout**, and **Components** from the source, naming tokens rather than values. Where the source doesn't say, ask; don't guess at a radius or a shadow.
+
+## 4. Check it
+
+Run \`pnpm lint:css\`. Check every text and background pair in **Tokens** against WCAG AA contrast, and report any that fail with the ratio. Change components only if asked; list the ones that no longer match the new recipes.
+
+## 5. Finish
+
+Delete the \`${DESIGN_TEMPLATE_MARKER}\` line once **Sources**, **Tokens**, **Type**, and **Components** are filled in. Report what changed, what's still a placeholder, and the components that need updating.
+`,
+  name: "design-setup",
+  summary:
+    "fills in `DESIGN.md` and the tokens in `variables.css` from a design file, screenshots, or a few questions",
+});
+
 export const getSkills = (a: ProjectAnswers): Skill[] => [
   getCreateComponentSkill(a),
   getBrandSetupSkill(a),
+  getDesignSetupSkill(),
 ];
 
 /** Each skill's path and contents, for the project's agent tooling. */

@@ -528,7 +528,7 @@ Which page to read before a task. Written for agents and tools; people should st
 | ------------ | ---------- |
 ${rows.map(([task, page]) => `| ${task} | ${page} |`).join("\n")}
 
-Outside this folder: setup and prerequisites are in the root [README.md](../../README.md), agent defaults are in [AGENTS.md](../../AGENTS.md), and the site's voice and the facts copy may use are in [BRAND.md](../../BRAND.md).${a.includeClaudePipeline ? " How people who aren't engineers request changes is in [working-with-claude.md](../working-with-claude.md)." : ""}
+Outside this folder: setup and prerequisites are in the root [README.md](../../README.md), agent defaults are in [AGENTS.md](../../AGENTS.md), the site's voice and the facts copy may use are in [BRAND.md](../../BRAND.md), and how it looks is in [DESIGN.md](../../DESIGN.md).${a.includeClaudePipeline ? " How people who aren't engineers request changes is in [working-with-claude.md](../working-with-claude.md)." : ""}
 
 ${getHandbookChangePolicy(a)}
 `;
@@ -794,7 +794,7 @@ Keep data-fetching hooks in their own files under \`src/hooks/queries/\` and \`s
 export const getHandbookCss = (_a: ProjectAnswers): string => {
   return `# CSS
 
-Read this when you write or change a CSS module or a design token.
+Read this when you write or change a CSS module or a design token. What the tokens are for, the type scale, and component recipes are in the root [DESIGN.md](../../DESIGN.md); read it before building anything a visitor sees.
 
 ## Technology choice
 

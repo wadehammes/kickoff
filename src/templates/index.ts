@@ -7,6 +7,7 @@ export * from "./cms/index.js";
 export * from "./components.js";
 export * from "./config.js";
 export * from "./deploy.js";
+export * from "./design.js";
 export * from "./docs.js";
 export * from "./github.js";
 export * from "./handbook-agent.js";

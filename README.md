@@ -64,6 +64,10 @@ Every project gets a `styling-reviewer` subagent, and a CMS project also gets a 
 
 `BRAND.md` says what the site says and how it sounds: who it's for, its voice, the words to use and avoid, and the facts copy may repeat. It starts as a template with writing rules that apply from day one: specifics over adjectives, no filler like "seamless" or "unlock", and no invented facts. Until it's filled in, agents start new copy with `[Placeholder]` so nobody ships it by mistake. Ask your agent to run the `brand-setup` skill to fill it in: it asks a few questions at a time and writes down your answers in your words.
 
+### A design file
+
+`DESIGN.md` says how the site looks: what each token in `src/styles/variables.css` is for, the type scale, layout, and recipes for buttons, links, and cards. Values stay in `variables.css`, so the two can't disagree. Rules like AA contrast, visible focus states, and `prefers-reduced-motion` apply from day one. Ask your agent to run the `design-setup` skill to fill it in from a Figma file, screenshots, an existing site, or a few questions. The styling reviewer and `create-component` read it before they start.
+
 ### A skill for new components
 
 `create-component` is a skill in `.claude/skills/` or `.cursor/skills/` that the agent loads when someone asks for a new component or section. Before writing anything, it checks whether an existing component already covers the request and decides whether to reuse it, extend it, or build a new one. Then it scaffolds the component, writes the page object and spec, and wires CMS content in. In Prismic projects, that means a slice made with the Prismic CLI. Before it reports back, it runs the reviewers. Like the reviewers, it adds nothing to the context loaded every session until it's used.

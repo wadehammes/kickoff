@@ -389,6 +389,9 @@ describe("generateProject", () => {
 
       expect(read("CLAUDE.md")).toBe("@AGENTS.md\n");
       expect(read("BRAND.md")).toContain("brand-template");
+      expect(read("DESIGN.md")).toContain("design-template");
+      expect(read("docs/handbook/css.md")).toContain("DESIGN.md");
+      expect(read("docs/handbook/llms.md")).toContain("../../DESIGN.md");
       expect(read("AGENTS.md")).toContain("BRAND.md");
       expect(read("docs/handbook/llms.md")).toContain("../../BRAND.md");
       expect(

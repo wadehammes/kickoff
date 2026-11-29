@@ -175,6 +175,7 @@ documentation:
   - AGENTS.md
   - BRAND.md
   - CLAUDE.md
+  - DESIGN.md
 
 configuration:
   - next.config.ts

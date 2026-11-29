@@ -78,6 +78,7 @@ import {
   getDeployRoute,
   getDeployStatusRoute,
   getDeployTypes,
+  getDesignMd,
   getDevWithPreview,
   getE2eSmokeSpec,
   getEditorConfig,
@@ -431,6 +432,7 @@ export const generateProject = async (
   await write("AGENTS.md", getAgentsMd(a));
   await write("CLAUDE.md", getClaudeMd());
   await write("BRAND.md", getBrandMd(a));
+  await write("DESIGN.md", getDesignMd(a));
 
   // ── docs/handbook/ ─────────────────────────────────────────────────────────
   await writeHandbook(a, write);
