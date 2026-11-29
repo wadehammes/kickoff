@@ -1,9 +1,14 @@
 import type { ProjectAnswers } from "../../types.js";
 import { contentful } from "./contentful.js";
 import { prismic } from "./prismic.js";
+import { sanity } from "./sanity.js";
 import type { CmsAdapter } from "./types.js";
 
-const ADAPTERS: Record<CmsAdapter["id"], CmsAdapter> = { contentful, prismic };
+const ADAPTERS: Record<CmsAdapter["id"], CmsAdapter> = {
+  contentful,
+  prismic,
+  sanity,
+};
 
 /** The project's CMS adapter, or undefined when content lives in code. */
 export const getCms = (a: ProjectAnswers): CmsAdapter | undefined =>

@@ -104,6 +104,12 @@ export const CMS_CHOICES: { description: string; title: string; value: Cms }[] =
       title: "Prismic",
       value: "prismic",
     },
+    {
+      description:
+        "Schema in code, a Studio you run or deploy, GROQ queries, draft mode, and type generation",
+      title: "Sanity",
+      value: "sanity",
+    },
   ];
 
 /** Content sites get a CMS by default; everything else keeps content in code. */

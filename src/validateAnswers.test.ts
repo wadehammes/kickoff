@@ -262,7 +262,10 @@ describe("validateAnswers", () => {
     [{ includeForms: "yes" }, "includeForms must be a boolean"],
     [{ includePlaywright: 1 }, "includePlaywright must be a boolean"],
     [{ testRunner: "mocha" }, 'testRunner must be "jest" or "vitest"'],
-    [{ cms: "wordpress" }, 'cms must be "none" or "contentful" or "prismic"'],
+    [
+      { cms: "wordpress" },
+      'cms must be "none" or "contentful" or "prismic" or "sanity"',
+    ],
     [{ includeContentful: "yes" }, "includeContentful must be a boolean"],
     [
       { cms: "none", includeContentful: true },

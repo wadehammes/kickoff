@@ -1,0 +1,19 @@
+{
+  "agentTooling": "claude",
+  "bgColor": "#ffffff",
+  "devPort": 3002,
+  "includeClaudePipeline": false,
+  "cms": "sanity",
+  "includeGA": false,
+  "includeI18n": true,
+  "includeRecaptcha": false,
+  "includeResend": false,
+  "primaryColor": "#0b3d91",
+  "prodUrl": "https://www.e2e-claude-sanity.example",
+  "projectName": "e2e-claude-sanity",
+  "siteName": "E2E Claude Sanity",
+  "stagingUrl": "https://staging.e2e-claude-sanity.example",
+  "textColor": "#111111",
+  "testRunner": "vitest",
+  "useCurrentDir": true
+}

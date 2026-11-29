@@ -20,6 +20,8 @@ export type CmsAdapter = {
   dir: string;
   /** Generated files and folders (folders end in "/"); agents and hooks keep hands off. */
   generatedPaths: readonly string[];
+  /** Other package.json scripts the CMS needs, like running its editor. */
+  scripts?: Readonly<Record<string, string>>;
   /** package.json script that regenerates the content types. */
   typesScript: { command: string; name: string };
   /** How draft content is previewed. */
