@@ -247,6 +247,26 @@ const findMissingReviewerReading = (root: string): string[] =>
       ];
     });
 
+// DESIGN.md says what each token is for; variables.css holds the values.
+const findUndefinedDesignTokens = (root: string): string[] => {
+  const design = path.join(root, "DESIGN.md");
+  const defined = new Set(
+    [
+      ...readFileSync(
+        path.join(root, "src/styles/variables.css"),
+        "utf-8",
+      ).matchAll(/(--[a-z0-9-]+):/g),
+    ].map(([, name]) => name),
+  );
+
+  return existsSync(design)
+    ? [...readFileSync(design, "utf-8").matchAll(/`(--[a-z0-9-]+)`/g)]
+        .map(([, name]) => name ?? "")
+        .filter((name) => !defined.has(name))
+        .map((name) => `DESIGN.md: ${name}`)
+    : ["DESIGN.md is missing"];
+};
+
 // Every CMS a project does not use, as a pattern for its name.
 const otherCmsNames = (cms: Cms): RegExp | null => {
   const others = CMS_IDS.filter((id) => id !== "none" && id !== cms);
@@ -772,6 +792,10 @@ describe("generation matrix", () => {
     expect(
       findMissingReviewerReading(root).join("\n"),
       "reviewer agents and skills read files that exist",
+    ).toBe("");
+    expect(
+      findUndefinedDesignTokens(root).join("\n"),
+      "DESIGN.md names only tokens variables.css defines",
     ).toBe("");
     expect(
       findFunctionDeclarations(root).join("\n"),

@@ -30,6 +30,7 @@ const getStylingReviewer = (): Reviewer => ({
     "**Shallow nesting**: one level for structure. A block with many nested rules becomes separate top-level rules.",
     "**Design tokens**: colors, spacing, and fonts use the custom properties in `src/styles/variables.css` when one fits, not raw values. A custom property set at render time is declared `--name: initial;` in the same file. Font variables from `localFont` are registered in `src/styles/runtime-variables.json`, not declared in CSS.",
     "**`classNames` for combined classes**: `classNames(styles.a, { [styles.b]: isOpen })`, never template literals, `&&`, or ternaries that return class strings.",
+    "**Recipes from `DESIGN.md`**: buttons, links, cards, type, and layout follow its recipes, and the code meets its do's and don'ts (contrast, focus states, `prefers-reduced-motion`). A component that departs from a recipe without a stated reason is a finding. Skip sections still marked `<…>`.",
     "**No comments** added to CSS.",
     "**Stylelint**: run `pnpm lint:css` (no `--fix`) and report each error as a finding.",
   ],
@@ -42,6 +43,10 @@ const getStylingReviewer = (): Reviewer => ({
     [
       "docs/handbook/react.md",
       "how components combine class names with `classNames`",
+    ],
+    [
+      "DESIGN.md",
+      "what each token is for, the type scale, and component recipes",
     ],
     ["src/styles/variables.css", "the design tokens that exist"],
   ],
