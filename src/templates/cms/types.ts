@@ -62,6 +62,12 @@ export type CmsAdapter = {
     childSrc: readonly string[];
     imgSrc: readonly string[];
     scriptSrc: readonly string[];
+    /**
+     * An editor that frames every page (Sanity's Presentation tool). Its origin
+     * comes from \`env\` when next.config.ts loads, so only your own editor can
+     * frame the site.
+     */
+    frameAncestors?: { env: string; fallback: string };
   };
   /** Origins the root layout preconnects to. */
   preconnectOrigins: readonly string[];
@@ -77,7 +83,7 @@ export type CmsAdapter = {
    */
   indexComponentDirs: readonly string[];
   /** Files the adapter owns: client, getters, parsers, helpers, config. */
-  files: () => FileList;
+  files: (a: ProjectAnswers) => FileList;
   /** `src/tests/factories/RichTextDocument.factory.ts` for this CMS's rich text. */
   richTextDocumentFactory: () => string;
   /**

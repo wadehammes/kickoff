@@ -679,7 +679,7 @@ export const generateProject = async (
   await write("src/components/Toast/ToastHost.module.css", getToastHostCSS());
 
   // ── CMS client, getters, parsers, and helpers ──────────────────────────────
-  for (const [file, content] of cms?.files() ?? []) {
+  for (const [file, content] of cms?.files(a) ?? []) {
     await write(file, content);
   }
 

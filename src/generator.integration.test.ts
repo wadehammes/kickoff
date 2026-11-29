@@ -682,6 +682,43 @@ describe("generateProject", () => {
     ).toBe("");
   });
 
+  it("lets Sanity's Presentation tool preview the site with click-to-edit overlays", async () => {
+    const root = await runInTemp(
+      baseAnswers({ cms: "sanity", devPort: 4100, projectName: "sanity-ve" }),
+    );
+    const read = (file: string) => readFileSync(path.join(root, file), "utf-8");
+
+    expect(read("sanity.config.ts")).toContain("presentationTool({");
+    expect(read("sanity.config.ts")).toContain(
+      'enable: "/api/draft-mode/enable"',
+    );
+    expect(read("sanity.config.ts")).toContain("http://localhost:4100");
+    expect(read("src/app/api/draft-mode/enable/route.ts")).toContain(
+      "defineEnableDraftMode",
+    );
+    expect(read("src/app/layout.tsx")).toContain("<SanityVisualEditing />");
+    expect(read("src/sanity/visualEditing.tsx")).toContain("draftMode()");
+    expect(read("src/sanity/client.ts")).toContain("stega:");
+    expect(read("src/sanity/getPages.ts")).toContain("stegaClean(");
+    expect(read("next.config.ts")).toContain(
+      // A literal "\${" in the generated file, split so it isn't read as a template.
+      "frame-ancestors 'self' $" +
+        '{process.env.SANITY_STUDIO_URL ?? "http://localhost:3333"}',
+    );
+    expect(read(".env.local.example")).toContain("SANITY_STUDIO_URL=");
+    expect(read(".env.local.example")).toContain("SANITY_STUDIO_PREVIEW_URL=");
+  });
+
+  it("lets only the Sanity Studio frame pages, and only in Sanity projects", async () => {
+    const root = await runInTemp(
+      baseAnswers({ cms: "contentful", projectName: "no-frames" }),
+    );
+
+    expect(
+      readFileSync(path.join(root, "next.config.ts"), "utf-8"),
+    ).not.toContain("frame-ancestors");
+  });
+
   it("writes a Prismic scaffold with previews through Prismic's toolbar", async () => {
     const root = await runInTemp(baseAnswers({ cms: "prismic" }));
     const read = (file: string) => readFileSync(path.join(root, file), "utf-8");

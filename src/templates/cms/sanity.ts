@@ -1,3 +1,4 @@
+import type { ProjectAnswers } from "../../types.js";
 import { getDisableDraftRoute, getDraftRoute } from "../app.js";
 import type { CmsAdapter } from "./types.js";
 
@@ -5,8 +6,9 @@ import type { CmsAdapter } from "./types.js";
 // sanity.config.ts  (the Studio; `pnpm studio` runs it, `sanity deploy` hosts it)
 // ---------------------------------------------------------------------------
 
-export const getSanityStudioConfig = (): string => {
+export const getSanityStudioConfig = (a: ProjectAnswers): string => {
   return `import { defineConfig } from "sanity";
+import { defineLocations, presentationTool } from "sanity/presentation";
 import { structureTool } from "sanity/structure";
 import { page } from "./src/sanity/schemaTypes/page";
 
@@ -14,10 +16,32 @@ import { page } from "./src/sanity/schemaTypes/page";
 // own, so schema files import only from "sanity" and are listed here relatively.
 const schemaTypes = [page];
 
+// Where each document appears on the site, so the Presentation tool can open it.
+const locations = {
+  page: defineLocations({
+    resolve: (doc) => ({
+      locations: doc?.slug
+        ? [{ href: \`/\${doc.slug}\`, title: doc.title ?? doc.slug }]
+        : [],
+    }),
+    select: { slug: "slug.current", title: "title" },
+  }),
+};
+
 export default defineConfig({
   dataset: process.env.SANITY_STUDIO_DATASET ?? "production",
   name: "default",
-  plugins: [structureTool()],
+  plugins: [
+    structureTool(),
+    presentationTool({
+      previewUrl: {
+        initial:
+          process.env.SANITY_STUDIO_PREVIEW_URL ?? "http://localhost:${a.devPort}",
+        previewMode: { enable: "/api/draft-mode/enable" },
+      },
+      resolve: { locations },
+    }),
+  ],
   projectId: process.env.SANITY_STUDIO_PROJECT_ID ?? "",
   schema: { types: schemaTypes },
   title: "Studio",
@@ -69,7 +93,7 @@ export const getSanityClient = (): string => {
   return `import { createClient, type QueryParams } from "next-sanity";
 import { apiVersion, dataset, projectId } from "src/sanity/env";
 
-const client = createClient({
+export const client = createClient({
   apiVersion,
   dataset,
   perspective: "published",
@@ -79,8 +103,9 @@ const client = createClient({
 
 /**
  * Runs a GROQ query. Published content is cached under the "sanity" tag until
- * the webhook revalidates it; a preview reads drafts with the read token and
- * skips the cache.
+ * the webhook revalidates it. A preview reads drafts with the read token, skips
+ * the cache, and encodes where each string came from (stega), so the Presentation
+ * tool can draw click-to-edit overlays.
  */
 export const sanityFetch = async <Result>({
   params = {},
@@ -95,6 +120,9 @@ export const sanityFetch = async <Result>({
     return client
       .withConfig({
         perspective: "drafts",
+        stega: {
+          studioUrl: process.env.SANITY_STUDIO_URL ?? "http://localhost:3333",
+        },
         token: process.env.SANITY_API_READ_TOKEN,
         useCdn: false,
       })
@@ -146,6 +174,7 @@ export const PAGE_QUERY =
 
 export const getSanityGetPages = (): string => {
   return `import type { PortableTextBlock } from "@portabletext/react";
+import { stegaClean } from "next-sanity";
 import { sanityFetch } from "src/sanity/client";
 import { PAGE_QUERY, PAGES_QUERY } from "src/sanity/queries";
 
@@ -172,12 +201,14 @@ export type ParsedPage = {
   updatedAt: string;
 };
 
+// In a preview, strings carry invisible stega markers for click-to-edit. Clean
+// the ones that end up in URLs, <title>, and meta tags; keep them in the body.
 const parsePage = (page: PageResult): ParsedPage => ({
   body: page.body ?? [],
   enableIndexing: !page.noIndex,
-  pageDescription: page.description ?? "",
-  pageSlug: page.slug ?? "",
-  pageTitle: page.title ?? page.slug ?? "",
+  pageDescription: stegaClean(page.description) ?? "",
+  pageSlug: stegaClean(page.slug) ?? "",
+  pageTitle: stegaClean(page.title ?? page.slug) ?? "",
   updatedAt: page._updatedAt,
 });
 
@@ -210,6 +241,45 @@ export const fetchPage = async ({
 
   return page ? parsePage(page) : null;
 };
+`;
+};
+
+// ---------------------------------------------------------------------------
+// src/sanity/visualEditing.tsx
+// ---------------------------------------------------------------------------
+
+export const getSanityVisualEditing = (): string => {
+  return `import { draftMode } from "next/headers";
+import { VisualEditing } from "next-sanity/visual-editing";
+
+/** Click-to-edit overlays for the Presentation tool, rendered only in draft mode. */
+export const SanityVisualEditing = async () => {
+  const { isEnabled } = await draftMode();
+
+  if (!isEnabled) {
+    return null;
+  }
+
+  return <VisualEditing />;
+};
+`;
+};
+
+// ---------------------------------------------------------------------------
+// src/app/api/draft-mode/enable/route.ts
+// ---------------------------------------------------------------------------
+
+export const getSanityEnableDraftModeRoute = (): string => {
+  return `import { defineEnableDraftMode } from "next-sanity/draft-mode";
+import { client } from "src/sanity/client";
+
+/**
+ * The Presentation tool opens pages through this route. It checks the secret
+ * the Studio creates (read with the Viewer token), then enables draft mode.
+ */
+export const { GET } = defineEnableDraftMode({
+  client: client.withConfig({ token: process.env.SANITY_API_READ_TOKEN }),
+});
 `;
 };
 
@@ -403,9 +473,12 @@ The schema lives in code, so it changes in a PR like everything else.
 - **Images**: when the first type gets an image field, add \`@sanity/image-url\` and a \`urlForImage\` helper in \`src/sanity/image.ts\` (\`createImageUrlBuilder({ dataset, projectId })\` from \`src/sanity/env\`), so every \`cdn.sanity.io\` URL honors the editor's crop and hotspot.
 - **Rich text**: render Portable Text with \`RichText\` from \`src/sanity/richText.tsx\`. In specs, build values with \`richTextDocumentFactory\` ([factories.md](factories.md)).
 
-## Previews
+## Previews and visual editing
 
-- \`/api/draft?previewSecret=<SANITY_PREVIEW_SECRET>&redirect=/<slug>\` starts draft mode; \`pnpm dev:preview\` opens it for you. \`/api/disable-draft\` ends it.
+- **Presentation tool**: the Studio's **Presentation** tab shows the site next to the document. It opens pages through \`/api/draft-mode/enable\`, which checks a secret the Studio creates and enables draft mode. \`locations\` in \`sanity.config.ts\` maps each document type to the URLs it appears on; add an entry for every type that has its own page.
+- **Click-to-edit**: in draft mode, \`sanityFetch\` encodes where each string came from (stega), and \`<SanityVisualEditing />\` in the root layout draws overlays that open the field in the Studio. Run \`stegaClean\` on any string used for logic, URLs, \`<title>\`, or meta tags, as \`parsePage\` does; leave it on text a visitor reads.
+- **Framing**: the CSP's \`frame-ancestors\` allows only \`SANITY_STUDIO_URL\` (http://localhost:3333 when unset) to frame the site. Set it to the deployed Studio's URL in production.
+- **Without the Studio**: \`/api/draft?previewSecret=<SANITY_PREVIEW_SECRET>&redirect=/<slug>\` starts draft mode, and \`pnpm dev:preview\` opens it for you. \`/api/disable-draft\` ends either kind.
 - During a preview, getters pass \`preview: true\` and \`sanityFetch\` reads drafts with \`SANITY_API_READ_TOKEN\` (a Viewer token). The token stays on the server.
 
 ## Publishing
@@ -424,7 +497,15 @@ export const sanity: CmsAdapter = {
       "Render it from the component that maps each block's `_type` to a component, with rich text through `RichText` from `src/sanity/richText.tsx`, and images through `urlForImage` from `src/sanity/image.ts` (create it the first time, as `docs/handbook/sanity.md` describes).",
     ],
   },
-  csp: { childSrc: [], imgSrc: ["cdn.sanity.io"], scriptSrc: [] },
+  csp: {
+    childSrc: [],
+    frameAncestors: {
+      env: "SANITY_STUDIO_URL",
+      fallback: "http://localhost:3333",
+    },
+    imgSrc: ["cdn.sanity.io"],
+    scriptSrc: [],
+  },
   dependencies: [
     "@portabletext/react",
     "next-sanity",
@@ -434,7 +515,8 @@ export const sanity: CmsAdapter = {
   devDependencies: [],
   dir: "src/sanity",
   docs: {
-    apiRoutesPreview: `| \`GET /api/draft\` | Enable draft mode (preview secret query param) |
+    apiRoutesPreview: `| \`GET /api/draft-mode/enable\` | Enable draft mode for the Studio's Presentation tool (checks the Studio's secret) |
+| \`GET /api/draft\` | Enable draft mode (preview secret query param) |
 | \`GET /api/disable-draft\` | Exit draft mode |
 | \`POST /api/revalidate\` | Refresh cached content (Sanity webhook, checks the signature against \`SANITY_REVALIDATE_SECRET\`) |
 `,
@@ -445,6 +527,7 @@ export const sanity: CmsAdapter = {
 - **Client**: \`client.ts\` — \`sanityFetch\`, cached for published content and uncached drafts during previews.
 - **Getters**: \`get*.ts\` files — run queries and return parsed shapes.
 - **Rich text**: \`richText.tsx\` renders Portable Text.
+- **Visual editing**: \`visualEditing.tsx\` — click-to-edit overlays the root layout renders in draft mode.
 - **Types**: \`types.ts\` and \`schema.json\` — generated; run \`pnpm types:sanity\`.
 
 `,
@@ -452,7 +535,8 @@ export const sanity: CmsAdapter = {
       "- **Sanity types**: `src/sanity/types.ts` and `src/sanity/schema.json` are generated (`pnpm types:sanity`). Change the schema in `src/sanity/schemaTypes/` and regenerate; never edit those files.\n- **Sanity ordering**: Do not sort Sanity results in the app. Order in the GROQ query.\n",
     driftReminder:
       "This session touched src/sanity/. If the schema or a query changed, run pnpm types:sanity and check the getters still match the generated types (see docs/handbook/sanity.md → Generated types).",
-    envPreview: `- **Enable draft**: \`src/app/api/draft/route.ts\` checks \`previewSecret\` against **\`SANITY_PREVIEW_SECRET\`**, enables draft mode, then redirects.
+    envPreview: `- **Presentation tool**: \`src/app/api/draft-mode/enable/route.ts\` checks the Studio's secret and enables draft mode. **\`SANITY_STUDIO_URL\`** is the only origin the CSP lets frame the site, and **\`SANITY_STUDIO_PREVIEW_URL\`** is the site the Studio previews.
+- **Enable draft**: \`src/app/api/draft/route.ts\` checks \`previewSecret\` against **\`SANITY_PREVIEW_SECRET\`**, enables draft mode, then redirects.
 - **Disable draft**: \`src/app/api/disable-draft/route.ts\`.
 - **Preview content**: Getters pass \`preview: true\`, and \`sanityFetch\` reads drafts with \`SANITY_API_READ_TOKEN\`.`,
     envSummary: `- **Sanity** — project id and dataset (shared with the Studio), a Viewer token for drafts, the preview secret, and the webhook secret.
@@ -468,7 +552,9 @@ pnpm types:sanity
 # Run the Studio on http://localhost:3333
 pnpm studio
 `,
-    readmePreview: `Visit \`/api/draft?previewSecret=YOUR_SECRET&redirect=/\` to enable draft mode.
+    readmePreview: `Open the **Presentation** tab in the Studio to edit a page next to a live preview; click any text to jump to its field.
+
+Without the Studio, visit \`/api/draft?previewSecret=YOUR_SECRET&redirect=/\` to enable draft mode.
 Visit \`/api/disable-draft\` to exit.
 
 Or use \`pnpm dev:preview\` which auto-opens draft mode after the server starts.`,
@@ -481,8 +567,9 @@ Or use \`pnpm dev:preview\` which auto-opens draft mode after the server starts.
 1. Fill in \`SANITY_STUDIO_PROJECT_ID\` and \`SANITY_STUDIO_DATASET\` in \`.env.local\`
 2. Run \`pnpm studio\`, sign in, and add \`http://localhost:3333\` as a CORS origin with credentials if Sanity asks
 3. Create a Viewer token under **API → Tokens** for \`SANITY_API_READ_TOKEN\`, and pick secrets for \`SANITY_PREVIEW_SECRET\` and \`SANITY_REVALIDATE_SECRET\`
-4. Add a webhook under **API → Webhooks** that posts to \`https://<your-site>/api/revalidate\` with the revalidate secret
-5. Run \`pnpm types:sanity\`, and \`pnpm studio:deploy\` when editors need the Studio
+4. Set \`SANITY_STUDIO_URL\` (the Studio's URL) on the site and \`SANITY_STUDIO_PREVIEW_URL\` (the site's URL) where the Studio is built, so the Presentation tool can frame the site
+5. Add a webhook under **API → Webhooks** that posts to \`https://<your-site>/api/revalidate\` with the revalidate secret
+6. Run \`pnpm types:sanity\`, and \`pnpm studio:deploy\` when editors need the Studio
 
 See \`docs/handbook/sanity.md\` for full guidance.
 
@@ -501,19 +588,27 @@ See \`docs/handbook/sanity.md\` for full guidance.
     "# Secret used to authenticate draft mode requests",
     "SANITY_PREVIEW_SECRET=",
     "",
+    "# Where the Studio runs; the only origin allowed to frame the site, and the",
+    "# target of click-to-edit links (http://localhost:3333 when unset)",
+    "SANITY_STUDIO_URL=",
+    "",
+    "# The site the Studio's Presentation tool previews (localhost when unset)",
+    "SANITY_STUDIO_PREVIEW_URL=",
+    "",
     "# Secret Sanity's webhook signs requests to /api/revalidate with",
     "SANITY_REVALIDATE_SECRET=",
     "",
   ],
-  files: () => [
+  files: (a) => [
     ["sanity.cli.ts", getSanityCliConfig()],
-    ["sanity.config.ts", getSanityStudioConfig()],
+    ["sanity.config.ts", getSanityStudioConfig(a)],
     ["src/sanity/client.ts", getSanityClient()],
     ["src/sanity/env.ts", getSanityEnv()],
     ["src/sanity/getPages.ts", getSanityGetPages()],
     ["src/sanity/queries.ts", getSanityQueries()],
     ["src/sanity/richText.tsx", getSanityRichText()],
     ["src/sanity/schemaTypes/page.ts", getSanityPageSchema()],
+    ["src/sanity/visualEditing.tsx", getSanityVisualEditing()],
   ],
   generatedPaths: ["src/sanity/types.ts", "src/sanity/schema.json"],
   handbook: { content: getHandbookSanity, file: "sanity.md" },
@@ -530,8 +625,18 @@ See \`docs/handbook/sanity.md\` for full guidance.
   preconnectOrigins: ["https://cdn.sanity.io"],
   preview: {
     exitPath: "/api/disable-draft",
+    layout: {
+      element: "<SanityVisualEditing />",
+      imports: [
+        'import { SanityVisualEditing } from "src/sanity/visualEditing";',
+      ],
+    },
     routes: () => [
       ["src/app/api/draft/route.ts", getDraftRoute("SANITY_PREVIEW_SECRET")],
+      [
+        "src/app/api/draft-mode/enable/route.ts",
+        getSanityEnableDraftModeRoute(),
+      ],
       ["src/app/api/disable-draft/route.ts", getDisableDraftRoute()],
       ["src/app/api/revalidate/route.ts", getSanityRevalidateRoute()],
     ],
@@ -545,11 +650,12 @@ See \`docs/handbook/sanity.md\` for full guidance.
       "**Only getters query**: `sanityFetch` from `src/sanity/client.ts` is called in `src/sanity/get*.ts` and nothing else, and `getPages.ts` still exports `fetchPages` and `fetchPage`.",
       "**Parsers between results and components**: components take parsed props, never raw query results.",
       "**Previews**: getters pass `preview` through, and `SANITY_API_READ_TOKEN` is only read on the server.",
+      "**Stega**: strings used for logic, URLs, `<title>`, or meta tags go through `stegaClean`, and a new document type with its own page gets an entry in `locations` in `sanity.config.ts`.",
       "**Images and rich text** go through `urlForImage` (`src/sanity/image.ts`) and `RichText` (`src/sanity/richText.tsx`).",
       "**Specs** build Portable Text with factories (`richTextDocumentFactory`), not hand-written objects.",
     ],
     description:
-      "Read-only reviewer for Sanity code. Checks changes under src/sanity/ against docs/handbook/sanity.md: no edits to generated types, schema types built with defineType, GROQ wrapped in defineQuery, only getters query, and parsers between results and components. Use after changing the schema, queries, getters, or Sanity-driven pages, and from /handbook-review.",
+      "Read-only reviewer for Sanity code. Checks changes under src/sanity/ against docs/handbook/sanity.md: no edits to generated types, schema types built with defineType, GROQ wrapped in defineQuery, only getters query, parsers between results and components, and stega cleaned where strings drive logic or metadata. Use after changing the schema, queries, getters, or Sanity-driven pages, and from /handbook-review.",
   },
   richTextDocumentFactory: getSanityRichTextDocumentFactory,
   scripts: {
