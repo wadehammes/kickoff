@@ -176,7 +176,7 @@ Values live in \`src/styles/variables.css\`. \`DESIGN.md\` says what each one is
 
 ## 1. Find the source
 
-Ask what the design comes from, in this order of preference: an approved design file (if this session can read Figma, read its variables and text styles), screenshots or mockups, a live site to match, or answers to a few questions. Note the source under **Sources**.
+If **Sources** already links a design file, or **Direction** has a brief, start from it. Otherwise ask what the design comes from, in this order of preference: an approved design file (if this session can read Figma, read its variables and text styles), screenshots or mockups, a live site to match, or answers to a few questions. Note the source under **Sources**.
 
 ## 2. Tokens
 

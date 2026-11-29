@@ -170,9 +170,24 @@ describe("validateAnswers", () => {
       extraPackages: [],
       includeForms: false,
       includePlaywright: false,
+      designDirection: "",
+      designSource: "",
       projectDescription: "",
       projectType: "marketing",
       testRunner: "jest",
+    });
+  });
+
+  it("accepts a design file link and a description of the look", () => {
+    expect(
+      validateProjectAnswers({
+        ...valid,
+        designDirection: "  Editorial, serif headings, one bold accent.  ",
+        designSource: "https://www.figma.com/design/abc/Site",
+      }),
+    ).toMatchObject({
+      designDirection: "Editorial, serif headings, one bold accent.",
+      designSource: "https://www.figma.com/design/abc/Site",
     });
   });
 
@@ -238,6 +253,12 @@ describe("validateAnswers", () => {
       'projectType must be one of "marketing", "careers", "content", "app"',
     ],
     [{ projectDescription: 4 }, "projectDescription must be a string"],
+    [{ designSource: "figma" }, "designSource must be an http(s) URL or empty"],
+    [
+      { designSource: "javascript:alert(1)" },
+      "designSource must be an http(s) URL or empty",
+    ],
+    [{ designDirection: 4 }, "designDirection must be a string"],
     [{ includeForms: "yes" }, "includeForms must be a boolean"],
     [{ includePlaywright: 1 }, "includePlaywright must be a boolean"],
     [{ testRunner: "mocha" }, 'testRunner must be "jest" or "vitest"'],

@@ -39,6 +39,10 @@ export interface ProjectAnswers {
   projectType: ProjectType;
   /** One or two sentences about the project, written into AGENTS.md and the handbook. */
   projectDescription: string;
+  /** Link to the approved design (Figma or similar), written into DESIGN.md. "" when there isn't one. */
+  designSource: string;
+  /** A sentence or two on the look, for DESIGN.md when there's no design file. "" when skipped. */
+  designDirection: string;
   /** react-hook-form + zod for validated forms. */
   includeForms: boolean;
   /** Playwright smoke and accessibility tests in e2e/ (always on with the Claude pipeline). */

@@ -66,7 +66,7 @@ Every project gets a `styling-reviewer` subagent, and a CMS project also gets a 
 
 ### A design file
 
-`DESIGN.md` says how the site looks: what each token in `src/styles/variables.css` is for, the type scale, layout, and recipes for buttons, links, and cards. Values stay in `variables.css`, so the two can't disagree. Rules like AA contrast, visible focus states, and `prefers-reduced-motion` apply from day one. Ask your agent to run the `design-setup` skill to fill it in from a Figma file, screenshots, an existing site, or a few questions. The styling reviewer and `create-component` read it before they start.
+`DESIGN.md` says how the site looks: what each token in `src/styles/variables.css` is for, the type scale, layout, and recipes for buttons, links, and cards. Values stay in `variables.css`, so the two can't disagree. Rules like AA contrast, visible focus states, and `prefers-reduced-motion` apply from day one. Setup asks for a design file link, or a sentence describing the look when there isn't one, and writes the answer into `DESIGN.md` (kickoff records the link and never opens it). Ask your agent to run the `design-setup` skill to fill in the rest from that source, screenshots, an existing site, or a few questions. The styling reviewer and `create-component` read it before they start.
 
 ### A skill for new components
 
@@ -162,11 +162,11 @@ A monthly workflow also runs the official Next.js upgrade codemod and opens a PR
 
 ### Interactive
 
-Run `kickoff` and answer the prompts: project name, site name, project type and description, production and staging URLs, dev port, brand colors, the CMS, the add-on checklist, extra packages, hosting, test runner, and agent tooling. Choosing Claude Code with Vercel hosting adds the pipeline question. The project is written to `./<project-name>/`, or to the current directory if you choose that.
+Run `kickoff` and answer the prompts: project name, site name, project type and description, production and staging URLs, dev port, brand colors, a design file link (or, without one, a sentence describing the look), the CMS, the add-on checklist, extra packages, hosting, test runner, and agent tooling. Choosing Claude Code with Vercel hosting adds the pipeline question. The project is written to `./<project-name>/`, or to the current directory if you choose that.
 
 ### Non-interactive
 
-Pass a JSON file with every answer. kickoff rejects missing or unknown keys, and values must be real JSON booleans and numbers. The project profile keys are optional, so older answers files still work: `cms` defaults to `"none"`, `hosting` to `"vercel"`, `testRunner` to `"jest"`, `projectType` to `"marketing"`, `projectDescription` to `""`, `includeForms` and `includePlaywright` to `false`, and `extraPackages` to `[]`. Older files with `includeContentful` still work: `true` means `"cms": "contentful"`.
+Pass a JSON file with every answer. kickoff rejects missing or unknown keys, and values must be real JSON booleans and numbers. The project profile keys are optional, so older answers files still work: `cms` defaults to `"none"`, `hosting` to `"vercel"`, `testRunner` to `"jest"`, `projectType` to `"marketing"`, `projectDescription`, `designSource`, and `designDirection` to `""`, `includeForms` and `includePlaywright` to `false`, and `extraPackages` to `[]`. Older files with `includeContentful` still work: `true` means `"cms": "contentful"`.
 
 ```sh
 kickoff --answers ./answers.json
@@ -183,6 +183,8 @@ kickoff --answers ./answers.json
   "primaryColor": "#000000",
   "bgColor": "#ffffff",
   "textColor": "#000000",
+  "designSource": "https://www.figma.com/design/abc123/My-New-Site",
+  "designDirection": "",
   "cms": "none",
   "includeI18n": false,
   "includeGA": false,

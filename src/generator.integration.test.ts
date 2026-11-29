@@ -21,6 +21,8 @@ const baseAnswers = (
 ): ProjectAnswers => ({
   agentTooling: "cursor",
   bgColor: "#ffffff",
+  designDirection: "",
+  designSource: "",
   devPort: 3000,
   extraPackages: [],
   hosting: "vercel",

@@ -22,7 +22,11 @@ import {
   type Versions,
 } from "./templates/config.js";
 import type { ProjectAnswers, ProjectType } from "./types.js";
-import { readAnswersFile, validateProjectAnswers } from "./validateAnswers.js";
+import {
+  isDesignSource,
+  readAnswersFile,
+  validateProjectAnswers,
+} from "./validateAnswers.js";
 import {
   fetchFromNpm,
   refreshVersions,
@@ -305,6 +309,20 @@ export const main = async () => {
               : "Must be a valid hex color (e.g. #000000)",
         },
         {
+          initial: "",
+          message: `Do you have a design file? ${chalk.dim("(Figma or other link, or leave blank; goes into DESIGN.md)")}:`,
+          name: "designSource",
+          type: "text",
+          validate: (value: string) =>
+            isDesignSource(value) ? true : "Must be an http(s) URL, or blank",
+        },
+        {
+          initial: "",
+          message: `Describe the look in a sentence or two ${chalk.dim("(optional; agents use it as a brief until DESIGN.md is filled in)")}:`,
+          name: "designDirection",
+          type: (previous: string) => (previous.trim() ? null : "text"),
+        },
+        {
           choices: CMS_CHOICES,
           initial: (_previous: unknown, values: { projectType: ProjectType }) =>
             CMS_CHOICES.findIndex(
@@ -538,6 +556,11 @@ export const main = async () => {
   console.log(
     chalk.gray(
       `Tip: run ${chalk.white("pnpm scaffold MyComponent")} to scaffold a new component.`,
+    ),
+  );
+  console.log(
+    chalk.gray(
+      `Then ask your agent to run ${chalk.white("brand-setup")} to fill in BRAND.md, and ${chalk.white("design-setup")} to ${projectAnswers.designSource || projectAnswers.designDirection ? "turn your design notes into DESIGN.md and the CSS tokens" : "fill in DESIGN.md and the CSS tokens"}.`,
     ),
   );
   console.log();

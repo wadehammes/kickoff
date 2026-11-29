@@ -168,6 +168,32 @@ describe("kickoff CLI", () => {
     expect(output()).toContain("Project scaffolded successfully!");
     expect(output()).toContain("Fill in your Contentful API keys");
     expect(output()).toContain("pnpm types:contentful");
+    expect(output()).toContain("brand-setup");
+    expect(output()).toContain("design-setup");
+  });
+
+  it("asks for a design file, and for a description of the look only without one", async () => {
+    vi.mocked(prompts).mockResolvedValueOnce({});
+    await run();
+
+    type Question = {
+      name: string;
+      type: unknown;
+      validate?: (value: string) => true | string;
+    };
+    const [questions] = vi.mocked(prompts).mock.calls[0] as [Question[]];
+    const source = questions.find((q) => q.name === "designSource");
+    const direction = questions.find((q) => q.name === "designDirection");
+    const directionType = direction?.type as (previous: string) => unknown;
+
+    expect(source?.validate?.("")).toBe(true);
+    expect(source?.validate?.("https://www.figma.com/design/abc")).toBe(true);
+    expect(source?.validate?.("figma")).toContain("URL");
+    expect(directionType("")).toBe("text");
+    expect(directionType("https://www.figma.com/design/abc")).toBeNull();
+    expect(questions.findIndex((q) => q.name === "designSource")).toBe(
+      questions.findIndex((q) => q.name === "textColor") + 1,
+    );
   });
 
   it("reports invalid answers", async () => {

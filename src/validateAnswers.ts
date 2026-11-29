@@ -23,6 +23,8 @@ const REQUIRED_KEYS: (keyof ProjectAnswers)[] = [
 // includeContentful is the pre-cms answer key; it still works and maps onto cms.
 const OPTIONAL_KEYS: string[] = [
   "cms",
+  "designDirection",
+  "designSource",
   "extraPackages",
   "hosting",
   "includeForms",
@@ -32,6 +34,19 @@ const OPTIONAL_KEYS: string[] = [
   "includeContentful",
   "testRunner",
 ];
+
+/** A design link kickoff only records, never fetches: empty, or an http(s) URL. */
+export const isDesignSource = (value: string): boolean => {
+  if (value.trim() === "") {
+    return true;
+  }
+
+  try {
+    return ["http:", "https:"].includes(new URL(value.trim()).protocol);
+  } catch {
+    return false;
+  }
+};
 
 const NPM_NAME = /^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
 
@@ -46,6 +61,8 @@ const validateProfile = (
       | "projectDescription"
       | "projectType"
       | "cms"
+      | "designDirection"
+      | "designSource"
       | "testRunner"
     >
   | string => {
@@ -59,6 +76,18 @@ const validateProfile = (
 
   if (typeof projectDescription !== "string") {
     return "projectDescription must be a string";
+  }
+
+  const designSource = o.designSource ?? "";
+
+  if (typeof designSource !== "string" || !isDesignSource(designSource)) {
+    return "designSource must be an http(s) URL or empty";
+  }
+
+  const designDirection = o.designDirection ?? "";
+
+  if (typeof designDirection !== "string") {
+    return "designDirection must be a string";
   }
 
   for (const key of ["includeForms", "includePlaywright"] as const) {
@@ -115,6 +144,8 @@ const validateProfile = (
 
   return {
     cms: cms as ProjectAnswers["cms"],
+    designDirection: designDirection.trim(),
+    designSource: designSource.trim(),
     extraPackages,
     includeForms: o.includeForms === true,
     includePlaywright:
