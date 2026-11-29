@@ -82,6 +82,10 @@ export type Versions = Record<keyof typeof DEFAULT_VERSIONS, string>;
 export const KEEP_PINNED: (keyof Versions)[] = ["@biomejs/biome"];
 
 /** Branch PRs target: `main` for the trunk-based Claude pipeline, otherwise `staging`. */
+/** Where the project's agent tooling keeps hooks, commands, and agents. */
+export const getAgentDir = (a: ProjectAnswers): ".cursor" | ".claude" =>
+  a.agentTooling === "cursor" ? ".cursor" : ".claude";
+
 export const getBaseBranch = (a: ProjectAnswers): "main" | "staging" =>
   a.includeClaudePipeline ? "main" : "staging";
 

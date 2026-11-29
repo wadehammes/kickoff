@@ -56,6 +56,10 @@ Cursor or Claude Code hooks run on every edit, so a rule that's written down is 
 
 `/handbook-review` reviews a branch the way a teammate who knows the handbook would. It routes each changed file to its pages, runs the linters read-only, checks every added line against the non-negotiables, and reports findings with a link to the rule and a suggested fix. Code written outside an agent session never went through the hooks, so this is how it gets the same check. Reply **go** and the agent applies the fixes.
 
+### Read-only reviewers
+
+Every project gets a `styling-reviewer` subagent, and a CMS project also gets a `contentful-reviewer` or `prismic-reviewer`. They live in `.claude/agents/` or `.cursor/agents/`. Each one reads its handbook page, checks the changed files against a fixed list, and returns only a verdict and one line per finding. The pages it read stay out of the main agent's context. They can't edit files or start other agents. `/handbook-review` runs them in parallel, and the agent runs the matching one before it finishes.
+
 ### Built to keep agent context small
 
 A generated project keeps what an agent has to read small, so more of each session goes to the code:
@@ -107,7 +111,7 @@ Every generated project includes:
 | Deployment | Vercel, plus a token-protected page for triggering a redeploy, or any other host that runs Next.js |
 | CI | GitHub Actions with every action pinned to a commit, Dependabot, PR labeling |
 | Dependencies | pnpm 12, installs limited to package versions published at least 7 days ago |
-| Agent tooling | A handbook in `docs/handbook/` with a non-negotiables page, a routing page that maps tasks and files to pages for agents, `AGENTS.md` (read by Codex, Cursor, and most agents; `CLAUDE.md` is a one-line `@AGENTS.md` import for Claude Code), and hooks for Cursor or Claude Code that block edits breaking the conventions, plus a `/handbook-review` command that checks a branch against the handbook |
+| Agent tooling | A handbook in `docs/handbook/` with a non-negotiables page, a routing page that maps tasks and files to pages for agents, `AGENTS.md` (read by Codex, Cursor, and most agents; `CLAUDE.md` is a one-line `@AGENTS.md` import for Claude Code), and hooks for Cursor or Claude Code that block edits breaking the conventions, plus a `/handbook-review` command that checks a branch against the handbook and read-only reviewer subagents for styles and CMS code |
 | Upgrades | `pnpm next:upgrade` and `pnpm next:agents-md`, which wrap the official Next.js codemods |
 
 ## Options
@@ -124,7 +128,7 @@ kickoff starts by asking what kind of project it is (marketing site, careers or 
 | Forms | `react-hook-form`, `zod`, and `@hookform/resolvers`, plus a forms section and non-negotiables row in the handbook |
 | Browser tests | Playwright smoke and accessibility tests in `e2e/` with `pnpm test:e2e`. Always on with the Claude pipeline. |
 | Extra packages | Any npm packages you name, each pinned to its newest release that has been out at least 7 days. kickoff stops if one isn't on npm. |
-| Agent tooling | Cursor (`.cursor/` hooks, rules, and commands) or Claude Code (`.claude/` settings, hooks, and commands) |
+| Agent tooling | Cursor (`.cursor/` hooks, rules, commands, and agents) or Claude Code (`.claude/` settings, hooks, commands, and agents) |
 | Test runner | `jest` (default) runs specs through `next/jest`. `vitest` gives you the same specs, page objects, and mocks on Vitest, with no Jest packages installed. |
 | Hosting | `vercel` (default) adds the redeploy page, the Vercel release check, and Vercel env vars. `other` leaves every Vercel file and mention out, for any host that runs Next.js. |
 | Claude pipeline | The hands-off pipeline below. Requires Claude Code tooling and Vercel hosting. |

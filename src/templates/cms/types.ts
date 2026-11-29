@@ -78,6 +78,11 @@ export type CmsAdapter = {
   files: () => FileList;
   /** `src/tests/factories/RichTextDocument.factory.ts` for this CMS's rich text. */
   richTextDocumentFactory: () => string;
+  /**
+   * The `<id>-reviewer` agent: a read-only checklist for changes under `dir`.
+   * It reads the handbook page first, so checks name the rule, not the reasoning.
+   */
+  reviewer: { checks: readonly string[]; description: string };
   /** The CMS handbook page. */
   handbook: { content: (a: ProjectAnswers) => string; file: string };
   /** Prose that only applies to this CMS; shared pages place it. */

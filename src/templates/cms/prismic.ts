@@ -469,6 +469,20 @@ See \`docs/handbook/prismic.md\` for full guidance.
     "src/slices/*/model.json",
   ],
   handbook: { content: getHandbookPrismic, file: "prismic.md" },
+  reviewer: {
+    checks: [
+      "**Generated files stay generated**: `prismicio-types.d.ts`, `customtypes/`, `src/slices/index.ts`, and `src/slices/*/model.json` are not edited by hand. Models change in Prismic or with the Prismic CLI, then `pnpm types:prismic`.",
+      "**Only getters call the client**: `createClient()` from `src/prismic/client.ts` is called in `src/prismic/get*.ts` and nothing else, and `getPages.ts` still exports `fetchPages` and `fetchPage`.",
+      "**Parsers between documents and components**: components take parsed props, never raw Prismic documents. Slice components are the exception, through `SliceComponentProps`.",
+      '**Slice components**: each lives in `src/slices/<Name>/index.tsx` as an arrow function typed with `SliceComponentProps` (no `FC`), with named and default exports and a `data-testid="rh<Name>"` root. A new slice is in `src/slices/index.ts`, so the CLI connected it.',
+      "**Routes**: `prismic.config.json` routes match the folders under `src/app/`.",
+      "**Previews**: getters don't pass a ref; the client reads drafts by itself during a preview session.",
+      "**Rich text** renders through `RichText` from `src/prismic/richText.tsx`.",
+      "**Specs** build documents and rich text with factories (`richTextDocumentFactory`), not hand-written objects.",
+    ],
+    description:
+      "Read-only reviewer for Prismic code. Checks changes under src/prismic/ and src/slices/ against docs/handbook/prismic.md: no edits to generated models or types, only getters call the client, parsers between documents and components, and slice components that follow the project's conventions. Use after changing getters, slices, or Prismic-driven pages, and from /handbook-review.",
+  },
   id: "prismic",
   imageHosts: ["images.prismic.io"],
   name: "Prismic",

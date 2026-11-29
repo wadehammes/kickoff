@@ -220,6 +220,29 @@ const findClaudeMdPointers = (root: string): string[] =>
     );
   });
 
+// Reviewer agents don't see the conversation, so the files they read first must exist.
+const findMissingReviewerReading = (root: string): string[] =>
+  listFiles(root)
+    .filter((file) => /\/\.(claude|cursor)\/agents\/[^/]+\.md$/.test(file))
+    .flatMap((file) => {
+      const reading =
+        readFileSync(file, "utf-8")
+          .split("## Read these first")[1]
+          ?.split("\n## ")[0] ?? "";
+      const paths = [...reading.matchAll(/^- `([^`]+)`/gm)].map(
+        ([, listed]) => listed ?? "",
+      );
+
+      return [
+        ...(paths.length === 0
+          ? [`${path.relative(root, file)}: lists nothing to read first`]
+          : []),
+        ...paths
+          .filter((listed) => !existsSync(path.join(root, listed)))
+          .map((listed) => `${path.relative(root, file)}: ${listed}`),
+      ];
+    });
+
 // Every CMS a project does not use, as a pattern for its name.
 const otherCmsNames = (cms: Cms): RegExp | null => {
   const others = CMS_IDS.filter((id) => id !== "none" && id !== cms);
@@ -731,6 +754,10 @@ describe("generation matrix", () => {
     expect(
       findClaudeMdPointers(root).slice(0, 40).join("\n"),
       "agent instructions live in AGENTS.md; CLAUDE.md only imports it",
+    ).toBe("");
+    expect(
+      findMissingReviewerReading(root).join("\n"),
+      "reviewer agents read files that exist",
     ).toBe("");
     expect(
       findFunctionDeclarations(root).join("\n"),

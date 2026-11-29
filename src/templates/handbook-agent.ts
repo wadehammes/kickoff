@@ -1,7 +1,7 @@
 import type { ProjectAnswers } from "../types.js";
-import { getAgentDir } from "./agents.js";
 import { getCms, listGeneratedPaths } from "./cms/index.js";
-import { usesVercel } from "./config.js";
+import { getAgentDir, usesVercel } from "./config.js";
+import { getReviewers } from "./reviewers.js";
 
 export const getHandbookGlossary = (a: ProjectAnswers): string => {
   const cms = getCms(a);
@@ -231,6 +231,14 @@ Checklist for **tools and LLMs** in this repo—complements [AGENTS.md](../../AG
    \`\`\`
 
 ${cursorStop}
+
+## Reviewers
+
+Read-only subagents in \`${getAgentDir(a)}/agents/\` check a change against one handbook page and return a verdict with one line per finding, so their reading stays out of your context. Run the matching one before you finish, and \`/handbook-review\` runs them all:
+
+${getReviewers(a)
+  .map((reviewer) => `- **\`${reviewer.name}\`**: ${reviewer.handOff}`)
+  .join("\n")}
 
 ## Analysis tools
 
