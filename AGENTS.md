@@ -32,7 +32,7 @@ src/
     │   ├── index.ts      ← getCms / usesCms, and the adapter registry
     │   ├── contentful.ts ← Contentful adapter: client, getters, parsers, richText, handbook page and prose
     │   ├── prismic.ts    ← Prismic adapter: client, page getters, preview and revalidate routes, handbook page and prose
-    │   └── sanity.ts     ← Sanity adapter: Studio and CLI config, schema, GROQ queries, client, draft and revalidate routes, handbook page and prose
+    │   └── sanity.ts     ← Sanity adapter: Studio and CLI config (with the Presentation tool), schema, GROQ queries, client with stega, visual editing, draft and revalidate routes, handbook page and prose
     ├── docs.ts           ← AGENTS.md (and the CLAUDE.md that imports it), README, handbook index/llms/non-negotiables/core chapters (generated projects)
     ├── handbook-agent.ts ← glossary, decisions, agent-workflow, api-routes, factories, data-storage
     ├── github.ts         ← CI, release, dependabot, labeler workflows; Claude pipeline workflows, CODEOWNERS, PR template

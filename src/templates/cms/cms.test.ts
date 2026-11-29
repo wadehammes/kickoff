@@ -23,7 +23,7 @@ describe("CMS adapters", () => {
   });
 
   it.each(ADAPTERS)("$name meets the adapter contract", (cms) => {
-    const files = new Map(cms.files());
+    const files = new Map(cms.files(answersFor(cms.id)));
     const envNames = cms.envExample.map((line) => line.split("=")[0]);
 
     expect(files.get(`${cms.dir}/getPages.ts`)).toMatch(

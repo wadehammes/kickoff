@@ -221,7 +221,11 @@ const ContentSecurityPolicy = \`
   connect-src * 'self';
   font-src data: 'self'${vercel ? " vercel.live" : ""};
   worker-src 'self'${vercel ? " *.vercel.app" : ""};
-  manifest-src 'self'${vercel ? " *.vercel.app" : ""};
+  manifest-src 'self'${vercel ? " *.vercel.app" : ""};${
+    cms?.csp.frameAncestors
+      ? `\n  frame-ancestors 'self' \${process.env.${cms.csp.frameAncestors.env} ?? "${cms.csp.frameAncestors.fallback}"};`
+      : ""
+  }
 \`;
 const securityHeaders = [
   {
