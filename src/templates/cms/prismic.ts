@@ -469,6 +469,15 @@ See \`docs/handbook/prismic.md\` for full guidance.
     "src/slices/*/model.json",
   ],
   handbook: { content: getHandbookPrismic, file: "prismic.md" },
+  componentSkill: {
+    inventory:
+      "`src/slices/index.ts`: every slice the page builder offers, and `src/slices/<Name>/` for how each one renders",
+    steps: [
+      "A block an editor places on a page is a slice, not a `src/components/` folder. Create it with `npx prismic slice create <Name>`, add fields with `npx prismic field add`, connect it to the `page` type with `npx prismic slice connect`, then `npx prismic push` and `pnpm types:prismic`. Never write `model.json`, `customtypes/`, or `src/slices/index.ts` yourself.",
+      'Rewrite the starter `src/slices/<Name>/index.tsx` to the project\'s conventions: an arrow function typed with `SliceComponentProps`, named and default exports, and a `data-testid="rh<Name>"` root. Put shared pieces it renders in `src/components/`.',
+      "Render rich text fields with `RichText` from `src/prismic/richText.tsx`.",
+    ],
+  },
   reviewer: {
     checks: [
       "**Generated files stay generated**: `prismicio-types.d.ts`, `customtypes/`, `src/slices/index.ts`, and `src/slices/*/model.json` are not edited by hand. Models change in Prismic or with the Prismic CLI, then `pnpm types:prismic`.",

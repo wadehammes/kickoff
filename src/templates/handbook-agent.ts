@@ -2,6 +2,7 @@ import type { ProjectAnswers } from "../types.js";
 import { getCms, listGeneratedPaths } from "./cms/index.js";
 import { getAgentDir, usesVercel } from "./config.js";
 import { getReviewers } from "./reviewers.js";
+import { getSkills } from "./skills.js";
 
 export const getHandbookGlossary = (a: ProjectAnswers): string => {
   const cms = getCms(a);
@@ -238,6 +239,14 @@ Read-only subagents in \`${getAgentDir(a)}/agents/\` check a change against one 
 
 ${getReviewers(a)
   .map((reviewer) => `- **\`${reviewer.name}\`**: ${reviewer.handOff}`)
+  .join("\n")}
+
+## Skills
+
+Workflows in \`${getAgentDir(a)}/skills/\` that the agent loads when a task matches. Follow the skill instead of improvising:
+
+${getSkills(a)
+  .map((skill) => `- **\`${skill.name}\`**: ${skill.summary}`)
   .join("\n")}
 
 ## Analysis tools

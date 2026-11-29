@@ -596,6 +596,15 @@ See \`docs/handbook/contentful.md\` for full guidance.
   ],
   generatedPaths: ["src/contentful/types/"],
   handbook: { content: getHandbookContentful, file: "contentful.md" },
+  componentSkill: {
+    inventory:
+      "`src/contentful/parse*.ts`: a parser for every Contentful block the site renders, and the content types the `ContentRenderer` switches on",
+    steps: [
+      "Confirm the content type exists in Contentful, then run `pnpm types:contentful`. Never write or edit `src/contentful/types/` yourself; if the model is missing a field, say what to add in Contentful and stop.",
+      "Add or extend `src/contentful/parse<Name>.ts`: a normalized type and a parser whose return literal ends in `satisfies ContentfulParseShape<T>`. The component takes the parsed type as its props.",
+      "Handle the content type in the `ContentRenderer` (create it as `docs/handbook/contentful.md` describes if the project has none yet), and add it to the sections parser's content union when it lives inside a section.",
+    ],
+  },
   reviewer: {
     checks: [
       "**Generated types stay generated**: nothing under `src/contentful/types/` is edited by hand. A type mismatch is fixed in app code, or in the Contentful model followed by `pnpm types:contentful`.",

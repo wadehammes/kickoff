@@ -220,10 +220,14 @@ const findClaudeMdPointers = (root: string): string[] =>
     );
   });
 
-// Reviewer agents don't see the conversation, so the files they read first must exist.
+// Reviewer agents don't see the conversation, and skills start from scratch, so
+// the files they read first must exist.
+const AGENT_READING_FILE =
+  /\/\.(claude|cursor)\/(agents\/[^/]+|skills\/[^/]+\/SKILL)\.md$/;
+
 const findMissingReviewerReading = (root: string): string[] =>
   listFiles(root)
-    .filter((file) => /\/\.(claude|cursor)\/agents\/[^/]+\.md$/.test(file))
+    .filter((file) => AGENT_READING_FILE.test(file))
     .flatMap((file) => {
       const reading =
         readFileSync(file, "utf-8")
@@ -619,6 +623,7 @@ const TOKEN_BUDGETS = {
   alwaysLoaded: 2_750,
   handbookPage: 1_500,
   reviewCommand: 1_500,
+  skill: 1_500,
 };
 
 const findOverBudget = (root: string): string[] => {
@@ -661,6 +666,15 @@ const findOverBudget = (root: string): string[] => {
       estimateTokens(reviewCommand),
       TOKEN_BUDGETS.reviewCommand,
     ),
+    ...listFiles(root)
+      .filter((file) => /\/skills\/[^/]+\/SKILL\.md$/.test(file))
+      .flatMap((file) =>
+        over(
+          path.relative(root, file),
+          estimateTokens(readFileSync(file, "utf-8")),
+          TOKEN_BUDGETS.skill,
+        ),
+      ),
   ];
 };
 
@@ -757,7 +771,7 @@ describe("generation matrix", () => {
     ).toBe("");
     expect(
       findMissingReviewerReading(root).join("\n"),
-      "reviewer agents read files that exist",
+      "reviewer agents and skills read files that exist",
     ).toBe("");
     expect(
       findFunctionDeclarations(root).join("\n"),

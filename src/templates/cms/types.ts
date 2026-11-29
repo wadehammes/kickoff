@@ -79,6 +79,11 @@ export type CmsAdapter = {
   /** `src/tests/factories/RichTextDocument.factory.ts` for this CMS's rich text. */
   richTextDocumentFactory: () => string;
   /**
+   * What the create-component skill does differently for CMS-driven content:
+   * where existing blocks are listed, and the steps that wire a new one up.
+   */
+  componentSkill: { inventory: string; steps: readonly string[] };
+  /**
    * The `<id>-reviewer` agent: a read-only checklist for changes under `dir`.
    * It reads the handbook page first, so checks name the rule, not the reasoning.
    */

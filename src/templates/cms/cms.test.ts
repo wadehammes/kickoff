@@ -32,6 +32,8 @@ describe("CMS adapters", () => {
     expect(cms.generatedPaths.length).toBeGreaterThan(0);
     expect(cms.reviewer.description).toMatch(/\S/);
     expect(cms.reviewer.checks.length).toBeGreaterThan(3);
+    expect(cms.componentSkill.inventory).toMatch(/\S/);
+    expect(cms.componentSkill.steps.length).toBeGreaterThan(1);
     expect(cms.preview.routes().length).toBeGreaterThan(0);
     expect(cms.preview.routes().map(([route]) => route)).toContain(
       `src/app${cms.preview.exitPath}/route.ts`,
