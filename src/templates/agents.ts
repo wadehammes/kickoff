@@ -545,7 +545,7 @@ marker="$state_dir/$(printf '%s' "$file" | cksum | cut -d' ' -f1)"
 [ -e "$marker" ] && exit 0
 mkdir -p "$state_dir" && touch "$marker"
 
-ctx="Handbook-sync check: you just edited $file. If this edit changes how we build things here, docs/handbook/$chapter needs the same change. Follow CLAUDE.md on whether to ask the engineer before editing the handbook."
+ctx="Handbook-sync check: you just edited $file. If this edit changes how we build things here, docs/handbook/$chapter needs the same change. Follow AGENTS.md on whether to ask the engineer before editing the handbook."
 
 advise_context "$ctx"
 exit 0
@@ -625,7 +625,7 @@ code_changed="$(printf '%s\\n' "$changed" | grep -E '^src/.*\\.(ts|tsx|css)$' ||
 docs_changed="$(printf '%s\\n' "$changed" | grep -E '^docs/handbook/.*\\.md$' || true)"
 
 if [ -n "$code_changed" ] && [ -z "$docs_changed" ]; then
-  reason="$(printf 'Handbook-drift check: this session changed code under src/ but no docs/handbook/*.md. If any change affects how we build things, name the matching page and section (docs/handbook/llms.md routes them) and update it, asking the engineer first if CLAUDE.md says to. If nothing documented changed, reply that the handbook is still accurate.\\n\\nChanged code files:\\n%s' "$code_changed")"
+  reason="$(printf 'Handbook-drift check: this session changed code under src/ but no docs/handbook/*.md. If any change affects how we build things, name the matching page and section (docs/handbook/llms.md routes them) and update it, asking the engineer first if AGENTS.md says to. If nothing documented changed, reply that the handbook is still accurate.\\n\\nChanged code files:\\n%s' "$code_changed")"
   stop_followup "$reason"
 fi
 
@@ -1022,7 +1022,7 @@ alwaysApply: true
 
 # Handbook first (non-negotiable)
 
-\`docs/handbook/\` is the project source of truth. **\`CLAUDE.md\`** aligns with it.
+\`docs/handbook/\` is the project source of truth. **\`AGENTS.md\`** aligns with it.
 
 ## Before editing code
 
@@ -1161,7 +1161,7 @@ export const getHandbookReviewCommand = (a: ProjectAnswers): string => {
 
   const frontmatter =
     a.agentTooling === "claude"
-      ? '---\ndescription: Review the changes in this branch against docs/handbook and CLAUDE.md.\nargument-hint: "[base branch or file paths]"\n---\n\n'
+      ? '---\ndescription: Review the changes in this branch against docs/handbook and AGENTS.md.\nargument-hint: "[base branch or file paths]"\n---\n\n'
       : "";
   const argumentsLine =
     a.agentTooling === "claude"

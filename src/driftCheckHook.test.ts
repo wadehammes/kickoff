@@ -123,9 +123,9 @@ describe("handbook drift-check hook", () => {
     ]);
   });
 
-  it("checks the handbook, README, and CLAUDE.md by default", () => {
+  it("checks the handbook, README, and AGENTS.md by default", () => {
     write("README.md", "[x](nowhere.md)\n");
-    write("CLAUDE.md", "[y](docs/handbook/README.md#pages)\n");
+    write("AGENTS.md", "[y](docs/handbook/README.md#pages)\n");
 
     expect(findBrokenLinks()).toEqual([
       "README.md: nowhere.md (file does not exist)",
