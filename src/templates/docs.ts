@@ -42,7 +42,7 @@ ${getProjectSummary(a)}
 
 Before **substantive** work in this repo (features, refactors, ${cmsClause}patterns that touch the App Router or API routes, CI or env, analytics), read the handbook page that matches the task (**\`docs/handbook/llms.md\`** maps tasks and files to pages). The non-negotiables (\`docs/handbook/non-negotiables.md\`) load at the start of every session; every change follows them. When unsure which pattern to use, read **\`docs/handbook/decisions.md\`** first.
 
-Follow documented patterns.
+Follow documented patterns. Copy a visitor reads follows **\`BRAND.md\`**; while it starts with \`brand-template\`, mark new copy \`[Placeholder]\` and invent no facts.
 
 **Keep the handbook accurate:** ${getHandbookChangePolicy(a)}
 
@@ -528,7 +528,7 @@ Which page to read before a task. Written for agents and tools; people should st
 | ------------ | ---------- |
 ${rows.map(([task, page]) => `| ${task} | ${page} |`).join("\n")}
 
-Outside this folder: setup and prerequisites are in the root [README.md](../../README.md), and agent defaults are in [AGENTS.md](../../AGENTS.md).${a.includeClaudePipeline ? " How people who aren't engineers request changes is in [working-with-claude.md](../working-with-claude.md)." : ""}
+Outside this folder: setup and prerequisites are in the root [README.md](../../README.md), agent defaults are in [AGENTS.md](../../AGENTS.md), and the site's voice and the facts copy may use are in [BRAND.md](../../BRAND.md).${a.includeClaudePipeline ? " How people who aren't engineers request changes is in [working-with-claude.md](../working-with-claude.md)." : ""}
 
 ${getHandbookChangePolicy(a)}
 `;

@@ -173,6 +173,7 @@ documentation:
   - docs/**/*
   - README.md
   - AGENTS.md
+  - BRAND.md
   - CLAUDE.md
 
 configuration:

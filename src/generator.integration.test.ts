@@ -388,6 +388,17 @@ describe("generateProject", () => {
         readFileSync(path.join(root, file), "utf-8");
 
       expect(read("CLAUDE.md")).toBe("@AGENTS.md\n");
+      expect(read("BRAND.md")).toContain("brand-template");
+      expect(read("AGENTS.md")).toContain("BRAND.md");
+      expect(read("docs/handbook/llms.md")).toContain("../../BRAND.md");
+      expect(
+        existsSync(
+          path.join(
+            root,
+            `${agentTooling === "claude" ? ".claude" : ".cursor"}/skills/brand-setup/SKILL.md`,
+          ),
+        ),
+      ).toBe(true);
       expect(read("AGENTS.md")).toContain("## About this project");
     },
   );

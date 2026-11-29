@@ -38,6 +38,7 @@ import {
   getBaseFactory,
   getBasePageObject,
   getBiomeConfig,
+  getBrandMd,
   getBrowserslistrc,
   getButtonComponent,
   getButtonCSS,
@@ -429,6 +430,7 @@ export const generateProject = async (
   // ── AGENTS.md, and CLAUDE.md importing it ─────────────────────────────────
   await write("AGENTS.md", getAgentsMd(a));
   await write("CLAUDE.md", getClaudeMd());
+  await write("BRAND.md", getBrandMd(a));
 
   // ── docs/handbook/ ─────────────────────────────────────────────────────────
   await writeHandbook(a, write);

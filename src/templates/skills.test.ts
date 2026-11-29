@@ -13,7 +13,9 @@ const answers = (overrides: Partial<ProjectAnswers>): ProjectAnswers =>
   }) as ProjectAnswers;
 
 const skill = (overrides: Partial<ProjectAnswers>): string =>
-  getSkillFiles(answers(overrides))[0]?.[1] ?? "";
+  getSkillFiles(answers(overrides)).find(([file]) =>
+    file.includes("/create-component/"),
+  )?.[1] ?? "";
 
 describe("create-component skill", () => {
   it.each([
@@ -22,7 +24,7 @@ describe("create-component skill", () => {
   ] as const)("lives where %s loads skills", (agentTooling, file) => {
     expect(
       getSkillFiles(answers({ agentTooling })).map(([path]) => path),
-    ).toEqual([file]);
+    ).toContain(file);
   });
 
   it("names itself after its folder and says when to use it", () => {

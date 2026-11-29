@@ -1,4 +1,5 @@
 import type { ProjectAnswers } from "../types.js";
+import { BRAND_TEMPLATE_MARKER } from "./brand.js";
 import { getCms } from "./cms/index.js";
 import { getAgentDir, usesPlaywright } from "./config.js";
 import { getReviewers } from "./reviewers.js";
@@ -19,6 +20,7 @@ const getCreateComponentSkill = (a: ProjectAnswers): Skill => {
   const cms = getCms(a);
   const reviewers = getReviewers(a).map((reviewer) => `\`${reviewer.name}\``);
   const readFirst = [
+    ["BRAND.md", "what the site says and how it sounds"],
     ["docs/handbook/components.md", "the component folder and the scaffold"],
     ["docs/handbook/react.md", "how components are written"],
     ["docs/handbook/css.md", "how they're styled"],
@@ -70,7 +72,7 @@ When two choices both fit, ask the engineer instead of picking.
 1. For a new component, run \`pnpm scaffold <Name>\` (PascalCase). Don't create the folder by hand.
 2. Write the component the way \`react.md\` and \`components.md\` describe: an arrow function with typed props, named and default exports, and a \`data-testid="rh<Name>"\` root.
 3. Style it in \`<Name>.module.css\` the way \`css.md\` describes.
-4. Text a visitor reads goes in \`src/copy/\`, not in the component.
+4. Text a visitor reads goes in \`src/copy/\`, not in the component, written the way \`BRAND.md\` says. While its first line says \`${BRAND_TEMPLATE_MARKER}\`, start new copy with \`[Placeholder]\` and invent no facts.
 ${
   cms
     ? `
@@ -106,8 +108,57 @@ Tell the engineer:
   };
 };
 
+const getBrandSetupSkill = (a: ProjectAnswers): Skill => ({
+  content: `---
+name: brand-setup
+description: Fill in BRAND.md (who the site is for, how it sounds, and the words and facts copy may use) by interviewing the person who owns the brand. Use when BRAND.md still starts with ${BRAND_TEMPLATE_MARKER}, before writing the site's first real copy, or when asked to set or change the site's voice.
+---
+
+# Brand setup
+
+\`BRAND.md\` is what every piece of copy follows, so it has to be in the owner's words, not yours. You ask, they answer, you write it down.
+
+## Read these first
+
+- \`BRAND.md\`: the sections to fill and the writing rules
+- \`src/copy/\`: the copy the site has today
+
+## 1. Start from what exists
+
+Read \`BRAND.md\`, the copy in \`src/copy/\`, and anything the person shares (a deck, a style guide, a link). Draft what you can from it, and mark each line you inferred so they can confirm or fix it.
+
+## 2. Ask
+
+Ask a few questions at a time, in plain words, and wait for the answers. Go through the empty sections in order:
+
+1. **Who we are**: what the site offers, who it's for, and what makes it different, with one fact that proves it.
+2. **Audience**: who reads the site, what brings them there, and what they should do next.
+3. **Voice**: two or three brands or writers they'd like to sound like, one sentence they love, and one they'd never publish.
+4. **Words**: terms to always use (and how they're spelled), and words to avoid.
+5. **Facts**: the numbers, names, and claims copy may use, and where each one comes from.
+
+Use their words. When they don't know an answer, leave that placeholder and say so. Never fill a gap with something that sounds right.
+
+## 3. Write it
+
+Fill each section from the answers. Keep the headings, and keep **Writing rules** unless they ask to change one. Delete the \`${BRAND_TEMPLATE_MARKER}\` line only once **Who we are**, **Audience**, and **Voice** are filled in.
+
+## 4. Check it
+
+Take one heading and paragraph from \`src/copy/\`, rewrite it in the new voice, and show the two versions side by side. Ask whether the new one sounds right, and fix \`BRAND.md\` from the answer. Change \`src/copy/\` itself only if they ask${a.includeI18n ? "; the Spanish copy changes in the same pass" : ""}.
+
+## 5. Report
+
+Say which sections are filled in, which still have placeholders and what you'd need to fill them, and whether the template line is gone.
+`,
+  name: "brand-setup",
+  summary:
+    "fills in `BRAND.md` by interviewing the person who owns the brand. Run it before the site's first real copy",
+});
+
 export const getSkills = (a: ProjectAnswers): Skill[] => [
   getCreateComponentSkill(a),
+  getBrandSetupSkill(a),
 ];
 
 /** Each skill's path and contents, for the project's agent tooling. */
