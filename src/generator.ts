@@ -175,6 +175,7 @@ import {
   getScriptsTsConfig,
   getSetEnvVars,
   getSetupTests,
+  getSkillFiles,
   getStagingSmokeWorkflow,
   getStopChecksSh,
   getStringHelpers,
@@ -500,6 +501,11 @@ export const generateProject = async (
 
   // ── Read-only reviewer agents ─────────────────────────────────────────────
   for (const [file, content] of getReviewerFiles(a)) {
+    await write(file, content);
+  }
+
+  // ── Skills ─────────────────────────────────────────────────────────────────
+  for (const [file, content] of getSkillFiles(a)) {
     await write(file, content);
   }
 

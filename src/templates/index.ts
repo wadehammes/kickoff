@@ -14,6 +14,7 @@ export * from "./lib.js";
 export * from "./next.js";
 export * from "./reviewers.js";
 export * from "./scripts.js";
+export * from "./skills.js";
 export * from "./styles.js";
 export * from "./testing.js";
 export * from "./testRunner.js";

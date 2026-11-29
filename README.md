@@ -60,6 +60,10 @@ Cursor or Claude Code hooks run on every edit, so a rule that's written down is 
 
 Every project gets a `styling-reviewer` subagent, and a CMS project also gets a `contentful-reviewer` or `prismic-reviewer`. They live in `.claude/agents/` or `.cursor/agents/`. Each one reads its handbook page, checks the changed files against a fixed list, and returns only a verdict and one line per finding. The pages it read stay out of the main agent's context. They can't edit files or start other agents. `/handbook-review` runs them in parallel, and the agent runs the matching one before it finishes.
 
+### A skill for new components
+
+`create-component` is a skill in `.claude/skills/` or `.cursor/skills/` that the agent loads when someone asks for a new component or section. Before writing anything, it checks whether an existing component already covers the request and decides whether to reuse it, extend it, or build a new one. Then it scaffolds the component, writes the page object and spec, and wires CMS content in. In Prismic projects, that means a slice made with the Prismic CLI. Before it reports back, it runs the reviewers. Like the reviewers, it adds nothing to the context loaded every session until it's used.
+
 ### Built to keep agent context small
 
 A generated project keeps what an agent has to read small, so more of each session goes to the code:
@@ -128,7 +132,7 @@ kickoff starts by asking what kind of project it is (marketing site, careers or 
 | Forms | `react-hook-form`, `zod`, and `@hookform/resolvers`, plus a forms section and non-negotiables row in the handbook |
 | Browser tests | Playwright smoke and accessibility tests in `e2e/` with `pnpm test:e2e`. Always on with the Claude pipeline. |
 | Extra packages | Any npm packages you name, each pinned to its newest release that has been out at least 7 days. kickoff stops if one isn't on npm. |
-| Agent tooling | Cursor (`.cursor/` hooks, rules, commands, and agents) or Claude Code (`.claude/` settings, hooks, commands, and agents) |
+| Agent tooling | Cursor (`.cursor/` hooks, rules, commands, agents, and skills) or Claude Code (`.claude/` settings, hooks, commands, agents, and skills) |
 | Test runner | `jest` (default) runs specs through `next/jest`. `vitest` gives you the same specs, page objects, and mocks on Vitest, with no Jest packages installed. |
 | Hosting | `vercel` (default) adds the redeploy page, the Vercel release check, and Vercel env vars. `other` leaves every Vercel file and mention out, for any host that runs Next.js. |
 | Claude pipeline | The hands-off pipeline below. Requires Claude Code tooling and Vercel hosting. |

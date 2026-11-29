@@ -363,6 +363,12 @@ describe("generateProject", () => {
       expect(read("docs/handbook/agent-workflow.md")).toContain(
         "contentful-reviewer",
       );
+      expect(read("docs/handbook/agent-workflow.md")).toContain(
+        "create-component",
+      );
+      expect(
+        existsSync(path.join(root, `${dir}/skills/create-component/SKILL.md`)),
+      ).toBe(true);
       expect(read(`${dir}/commands/handbook-review.md`)).toContain(
         "styling-reviewer",
       );
