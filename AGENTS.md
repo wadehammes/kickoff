@@ -2,7 +2,7 @@
 
 ## What this repo is
 
-`kickoff` is a CLI scaffolding tool that generates new Next.js + TypeScript projects, with an optional CMS (Contentful, Prismic, or Sanity). It asks a series of prompts and writes a full project structure to disk.
+kickoff is a command-line tool that generates Next.js and TypeScript projects, with an optional CMS (Contentful, Prismic, or Sanity). It asks a handful of questions, then writes the whole project to disk.
 
 ## Source layout
 
@@ -56,63 +56,65 @@ fixtures/scaffold-e2e/     ← Answer JSON for scaffold E2E (cursor-static, curs
 
 ## The most important rule
 
-**Templates and handbook must stay in sync.**
+**The templates and the handbook stay in sync.**
 
-The handbook (`src/templates/docs.ts`) documents the conventions, patterns, and structure that the scaffolded files (`src/templates/*.ts`) implement. If you change one, you must update the other in the same change.
+The handbook (`src/templates/docs.ts`) documents the conventions, patterns, and structure that the scaffolded files (`src/templates/*.ts`) implement. Change one and you update the other in the same change. No exceptions, no "follow-up PR".
 
-Examples:
-- Add a new util file → update `getHandbookSourceLayout` in `docs.ts`
-- Change the factory pattern → update `getHandbookConventions` and `getHandbookComponents`
-- Add a new feature file to the scaffold → update the relevant handbook chapter and `getHandbookArchitecture`
-- Change import paths (e.g. `src/utils/helpers` → `src/utils/environment.helpers`) → update any handbook chapter that references it
-- Add a new prompt/option → update `getHandbookPlatform` scripts table and `getReadme`, and root `README.md` (Options table, `--answers` example, Working in a generated project)
-- Add or change agent hooks → update `src/templates/agents.ts`, handbook `platform.md`, and root `README.md` (What you get, Options)
-- Change a rule in `getHandbookConventions` or another chapter → update the matching row in `getHandbookNonNegotiables`, and check `getHandbookLlms` still routes the files it covers
-- Change the handbook layout (`getHandbookReadme`, `getHandbookLlms`, `getHandbookNonNegotiables`) → make the same change to the structure `src/handbook/prompt.ts` asks agents to write, so existing repos and new projects get the same handbook
-- Add anything Vercel-specific to a generated project → put it behind `usesVercel(a)` (`config.ts`); the generation matrix fails if a `hosting: "other"` project mentions Vercel, refresh-content, or the deploy components
-- Add an add-on → add its key to `ProjectAnswers` and `OPTIONAL_KEYS` (with a default), to `ADD_ONS` and the `RECOMMENDED` lists in `recommendations.ts`, and to `OPTION_KEYS` in the generation matrix
-- Add or change a test template (spec, page object, mock, setup) → write it for Jest (`jest.`, `@jest/globals`). The generator runs every `.ts`/`.tsx` file through `toVitest` for Vitest projects. Take runner-specific names and paths in templates and docs from `getTestRunner(a)`; the generation matrix fails if a Vitest project mentions Jest
-- Add a CMS → write an adapter in `src/templates/cms/` that satisfies `CmsAdapter` (`types.ts` documents the `getPages` contract), give it a `reviewer` checklist and `componentSkill` steps, add its id to `CMS_IDS` and `ADAPTERS`, a choice to `CMS_CHOICES`, and its packages to `DEFAULT_VERSIONS`. Shared templates must read adapter fields (`getCms(a)`) or `usesCms(a)`, never a CMS by name. `src/templates/cms/cms.test.ts` checks the contract, and the generation matrix covers every CMS automatically; add a fixture so the E2E installs it
-- Add a package to a generated project → add it to `DEFAULT_VERSIONS` in `config.ts` (the refresh only updates packages listed there), and to `KEEP_PINNED` if it must stay exactly pinned
-- Change a rule in `css.md` (`getHandbookCss`) or a CMS handbook page → update the matching check in `src/templates/reviewers.ts` or the adapter's `reviewer.checks`. Change how components are built (`components.md`, `react.md`, `testing.md`, or a CMS page's checklist) → update `create-component` in `src/templates/skills.ts` or the adapter's `componentSkill`. A reviewer lists the files it reads first, and the generation matrix fails if one doesn't exist
-- Change the sections of `BRAND.md` (`brand.ts`) → update the interview in `brand-setup` (`skills.ts`) so it still fills every section. Keep the `BRAND.md` sentence in `getAgentsMd` short; with the pipeline on, the always-loaded context has about 30 tokens to spare
-- Add, rename, or remove a token in `getVariablesCSS` (`styles.ts`) → update its row in `getTokenRoles` (`design.ts`). The generation matrix fails if `DESIGN.md` names a token `variables.css` doesn't define. Values never go in `DESIGN.md`
-- Change the `/handbook-review` command (`getHandbookReviewCommand` in `agents.ts`) → keep its list of hook rules in step with the hooks tables in `getClaudeHooksReadme` / `getCursorHooksReadme`
-- Change the Claude pipeline (`includeClaudePipeline`: workflows in `github.ts`, quality gate in `agents.ts`, Playwright in `testing.ts`) → update `getHandbookPipelineSection` / `getPipeline*` helpers in `docs.ts` (rendered into `releases.md`), `getClaudePipelineInstructions` (generated `AGENTS.md`), `getWorkingWithClaudeGuide` (`docs/working-with-claude.md` for non-technical requesters), root `README.md`, and `fixtures/scaffold-e2e/claude-pipeline.json` if answers change
+What that looks like in practice:
 
-## Conventions the scaffolded code must follow
+- Add a util file: update `getHandbookSourceLayout` in `docs.ts`.
+- Change the factory pattern: update `getHandbookConventions` and `getHandbookComponents`.
+- Add a feature file to the scaffold: update the matching handbook chapter and `getHandbookArchitecture`.
+- Change an import path (say, `src/utils/helpers` to `src/utils/environment.helpers`): update every handbook chapter that mentions it.
+- Add a prompt or option: update the `getHandbookPlatform` scripts table, `getReadme`, and the root `README.md` (the Options table, the `--answers` example, and Working in a generated project).
+- Add or change an agent hook: update `src/templates/agents.ts`, the handbook's `platform.md`, and the root `README.md` (What you get, and Options).
+- Change a rule in `getHandbookConventions` or any other chapter: update its row in `getHandbookNonNegotiables`, and check that `getHandbookLlms` still routes the files it covers.
+- Change the handbook layout (`getHandbookReadme`, `getHandbookLlms`, `getHandbookNonNegotiables`): make the same change to the structure `src/handbook/prompt.ts` asks agents to write, so existing repos and new projects get the same handbook.
+- Add anything Vercel-specific to a generated project: put it behind `usesVercel(a)` (`config.ts`). The generation matrix fails if a `hosting: "other"` project mentions Vercel, refresh-content, or the deploy components.
+- Add an add-on: add its key to `ProjectAnswers` and `OPTIONAL_KEYS` (with a default), to `ADD_ONS` and the `RECOMMENDED` lists in `recommendations.ts`, and to `OPTION_KEYS` in the generation matrix.
+- Add or change a test template (spec, page object, mock, setup): write it for Jest (`jest.`, `@jest/globals`). The generator runs every `.ts`/`.tsx` file through `toVitest` for Vitest projects. Take runner-specific names and paths in templates and docs from `getTestRunner(a)`; the generation matrix fails if a Vitest project mentions Jest.
+- Add a CMS: write an adapter in `src/templates/cms/` that satisfies `CmsAdapter` (`types.ts` documents the `getPages` contract), with a `reviewer` checklist and `componentSkill` steps. Add its id to `CMS_IDS` and `ADAPTERS`, a choice to `CMS_CHOICES`, and its packages to `DEFAULT_VERSIONS`. Shared templates read adapter fields (`getCms(a)`) or `usesCms(a)` and never name a CMS. `src/templates/cms/cms.test.ts` checks the contract and the generation matrix covers every CMS on its own; add a fixture so the E2E installs it.
+- Add a package to generated projects: add it to `DEFAULT_VERSIONS` in `config.ts` (the refresh only updates packages listed there), and to `KEEP_PINNED` if it has to stay exactly pinned.
+- Change a rule in `css.md` (`getHandbookCss`) or a CMS handbook page: update the matching check in `src/templates/reviewers.ts` or the adapter's `reviewer.checks`.
+- Change how components are built (`components.md`, `react.md`, `testing.md`, or a CMS page's checklist): update `create-component` in `src/templates/skills.ts` or the adapter's `componentSkill`. Reviewers and skills list the files they read first, and the generation matrix fails if one of those files doesn't exist.
+- Change the sections of `BRAND.md` (`brand.ts`): update the interview in `brand-setup` (`skills.ts`) so it still fills every section. Keep the `BRAND.md` sentence in `getAgentsMd` short; with the pipeline on, the always-loaded context has about 30 tokens to spare.
+- Add, rename, or remove a token in `getVariablesCSS` (`styles.ts`): update its row in `getTokenRoles` (`design.ts`). The generation matrix fails if `DESIGN.md` names a token `variables.css` doesn't define. Values never go in `DESIGN.md`.
+- Change the `/handbook-review` command (`getHandbookReviewCommand` in `agents.ts`): keep its list of hook rules in step with the hooks tables in `getClaudeHooksReadme` and `getCursorHooksReadme`.
+- Change the Claude pipeline (`includeClaudePipeline`: workflows in `github.ts`, the quality gate in `agents.ts`, Playwright in `testing.ts`): update `getHandbookPipelineSection` and the `getPipeline*` helpers in `docs.ts` (rendered into `releases.md`), `getClaudePipelineInstructions` (the generated `AGENTS.md`), `getWorkingWithClaudeGuide` (`docs/working-with-claude.md`, for requesters who aren't engineers), the root `README.md`, and `fixtures/scaffold-e2e/claude-pipeline.json` if the answers change.
 
-The generated code must follow the same conventions documented in the handbook. Before writing or changing any template, verify it against these rules:
+## Conventions the scaffolded code follows
 
-- **Arrow functions only** — no `function` declarations for components, pages, or helpers. Use `const Foo = () => {}` and `export default Foo`.
-- **Named + default exports** — every component must have both a named export (`export const Foo`) and a default export (`export default Foo`).
-- **`classnames` for conditional classes** — never use template literals or ternaries to combine CSS module class names. Use `classNames(styles.a, { [styles.b]: condition })`.
-- **Absolute imports** — all `src/` imports use `src/...` paths, not relative `../` paths. Exception: co-located CSS modules use `./`.
-- **No barrel files** — do not add `index.ts` re-exports inside `src/` of the scaffolded project.
-- **No `React.FC`** — type props explicitly; let return type be inferred.
-- **No `any`** — use proper types throughout.
-- **`as const` not enums** — use `as const` objects with derived union types, never TypeScript enums.
-- **Factory pattern** — factories extend `BaseFactory`, live in `src/tests/factories/`, and use `KeysMatch` to enforce exhaustive instance coverage.
-- **Test IDs** — root elements use `data-testid="rh<ComponentName>"`.
-- **CSS alphabetized** — properties within each rule block are alphabetized.
-- **No `margin-top`** — use flexbox `gap` for spacing between siblings.
+Generated code follows the same conventions its handbook documents. Check every template you write or change against these:
 
-## Kickoff tool code vs scaffolded file contents
+- Arrow functions only: `const Foo = () => {}` and `export default Foo`, never a `function` declaration for components, pages, or helpers.
+- Every component has a named export (`export const Foo`) and a default export (`export default Foo`).
+- Combine CSS module classes with `classnames`, as in `classNames(styles.a, { [styles.b]: condition })`, never with template literals or ternaries.
+- Imports from `src/` use absolute `src/...` paths, never `../`. The one exception is a co-located CSS module, imported with `./`.
+- No barrel files: don't add `index.ts` re-exports anywhere in a scaffolded project's `src/`.
+- No `React.FC`. Type props explicitly and let the return type be inferred.
+- No `any`. Use real types.
+- `as const` objects with derived union types instead of TypeScript enums.
+- Factories extend `BaseFactory`, live in `src/tests/factories/`, and use `KeysMatch` so every instance key is covered.
+- Root elements get `data-testid="rh<ComponentName>"`.
+- CSS properties are alphabetized within each rule block.
+- No `margin-top`. Space siblings with flexbox `gap`.
 
-- **This repo’s TypeScript** (`src/index.ts`, `src/generator.ts`, `src/templates/*.ts`, tests, etc.) should follow the same arrow-style preference as the handbook (`const fn = () => {}`, `export const getThing = (): string => {}`). Use `function` only where the language requires it (e.g. generators) or for small inline callbacks if that already matches surrounding code.
-- **Inside template literals** (`return \`...\`` in template modules) you are emitting **the user’s project**. That text must follow handbook rules for the generated app, including arrow functions for Next.js exports (`export const generateMetadata = async () => {}`, `export const GET = async (request: Request) => {}`, `const robots = () => {}; export default robots;`). The generation matrix fails on any `function` declaration under a generated `src/`.
+## kickoff's own code vs. what it writes
+
+- This repo's TypeScript (`src/index.ts`, `src/generator.ts`, `src/templates/*.ts`, the tests, and so on) follows the same arrow-function style as the handbook: `const fn = () => {}` and `export const getThing = (): string => {}`. Use `function` only where the language needs it (generators, for example), or for a small inline callback when the surrounding code already does.
+- Inside template literals (`return \`...\`` in template modules), you're writing the user's project. That text follows the generated app's handbook, including arrow functions for Next.js exports (`export const generateMetadata = async () => {}`, `export const GET = async (request: Request) => {}`, `const robots = () => {}; export default robots;`). The generation matrix fails on any `function` declaration under a generated `src/`.
 
 ## Cursor hooks (this repo)
 
-Kickoff ships **`.cursor/hooks.json`** and scripts under **`.cursor/hooks/`** that enforce conventions while editing the tool itself. See **`.cursor/hooks/README.md`**. Session start injects **`AGENTS.md`** (this file). Generated projects get their own hook set via `agentTooling` (`cursor` or `claude`) from `src/templates/agents.ts`.
+kickoff ships `.cursor/hooks.json` and scripts in `.cursor/hooks/` that enforce conventions while you work on kickoff itself; `.cursor/hooks/README.md` has the details. The session start hook injects this file. Generated projects get their own hooks, chosen by `agentTooling` (`cursor` or `claude`), from `src/templates/agents.ts`.
 
 ## Testing generation scenarios
 
-- Token budgets: every handbook page stays under ~1,500 tokens, /handbook-review and each skill under ~1,500, and what loads at session start (`AGENTS.md` through `CLAUDE.md`, plus the non-negotiables and the `llms.md` routing table the session hook injects) under ~2,750 (`TOKEN_BUDGETS` in the generation matrix). Split a page by topic when it grows past its budget instead of raising the number.
-- `src/generationMatrix.test.ts` generates every tooling × option combination (1,792 projects: every tooling, test runner, and CMS) in seconds and checks structural invariants. Add an invariant there when you fix a class of generator bug.
+- Token budgets: every handbook page stays under about 1,500 tokens, `/handbook-review` and each skill under about 1,500, and what loads at session start (`AGENTS.md` through `CLAUDE.md`, plus the non-negotiables and the `llms.md` routing table the session hook injects) under about 2,750 (`TOKEN_BUDGETS` in the generation matrix). When a page outgrows its budget, split it by topic. Don't raise the number.
+- `src/generationMatrix.test.ts` generates every tooling and option combination (1,792 projects, covering every tooling, test runner, and CMS) in seconds and checks structural invariants. Fixed a class of generator bug? Add an invariant there.
 - `fixtures/scaffold-e2e/*.json` covers each option at least once for the slow end-to-end run. Add a fixture when a new option or combination needs a real install, build, or browser test.
-- Write the test first and watch it fail for the reason you expect before you change the code. When you add tests for code that already exists, break the code on purpose to prove the test catches it.
-- `pnpm test:coverage` must stay above the thresholds in `vitest.config.ts`. Code that only runs as a separate process (the CLI and hook entry points) is covered by subprocess tests and the scaffold E2E instead.
+- Write the test first, and watch it fail for the reason you expect before you change the code. When you add tests for code that already exists, break the code on purpose to prove the test catches it.
+- `pnpm test:coverage` stays above the thresholds in `vitest.config.ts`. Code that only runs as a separate process (the CLI and hook entry points) is covered by subprocess tests and the scaffold E2E instead.
 
 ## Scripts
 
