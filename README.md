@@ -60,6 +60,10 @@ Cursor or Claude Code hooks run on every edit, so a rule that's written down is 
 
 Every project gets a `styling-reviewer` subagent, and a CMS project also gets a `contentful-reviewer` or `prismic-reviewer`. They live in `.claude/agents/` or `.cursor/agents/`. Each one reads its handbook page, checks the changed files against a fixed list, and returns only a verdict and one line per finding. The pages it read stay out of the main agent's context. They can't edit files or start other agents. `/handbook-review` runs them in parallel, and the agent runs the matching one before it finishes.
 
+### A brand file for copy
+
+`BRAND.md` says what the site says and how it sounds: who it's for, its voice, the words to use and avoid, and the facts copy may repeat. It starts as a template with writing rules that apply from day one: specifics over adjectives, no filler like "seamless" or "unlock", and no invented facts. Until it's filled in, agents start new copy with `[Placeholder]` so nobody ships it by mistake. Ask your agent to run the `brand-setup` skill to fill it in: it asks a few questions at a time and writes down your answers in your words.
+
 ### A skill for new components
 
 `create-component` is a skill in `.claude/skills/` or `.cursor/skills/` that the agent loads when someone asks for a new component or section. Before writing anything, it checks whether an existing component already covers the request and decides whether to reuse it, extend it, or build a new one. Then it scaffolds the component, writes the page object and spec, and wires CMS content in. In Prismic projects, that means a slice made with the Prismic CLI. Before it reports back, it runs the reviewers. Like the reviewers, it adds nothing to the context loaded every session until it's used.
