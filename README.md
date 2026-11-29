@@ -61,7 +61,7 @@ Cursor or Claude Code hooks run on every edit, so a rule that's written down is 
 A generated project keeps what an agent has to read small, so more of each session goes to the code:
 
 - The handbook is split by topic, and every page stays under about 1,500 tokens. `llms.md` sends an agent to the page that matches the file it's touching, so a CSS change reads the CSS page and nothing else.
-- The non-negotiables load at the start of every session, so an agent never skips them. Together with `CLAUDE.md` and the routing table, that context stays under about 2,750 tokens. The Next.js docs index, about 2,400 tokens on its own, lives in `docs/nextjs.md`, and `CLAUDE.md` points to it.
+- The non-negotiables load at the start of every session, so an agent never skips them. Together with `AGENTS.md` and the routing table, that context stays under about 2,750 tokens. The Next.js docs index, about 2,400 tokens on its own, lives in `docs/nextjs.md`, and `AGENTS.md` points to it.
 - Tests in kickoff fail if a page or the session-start context grows past its budget, so the numbers can't creep up unnoticed.
 - The handbook reminder fires once per file per session, and the quality gate reports only failing checks, trimmed to their errors.
 - Projects recommend [rtk](https://www.rtk-ai.app/), which condenses test, build, lint, and git output before an agent reads it. The quality gate uses it automatically when it's installed.
@@ -107,12 +107,12 @@ Every generated project includes:
 | Deployment | Vercel, plus a token-protected page for triggering a redeploy, or any other host that runs Next.js |
 | CI | GitHub Actions with every action pinned to a commit, Dependabot, PR labeling |
 | Dependencies | pnpm 12, installs limited to package versions published at least 7 days ago |
-| Agent tooling | A handbook in `docs/handbook/` with a non-negotiables page, a routing page that maps tasks and files to pages for agents, `CLAUDE.md`, and hooks for Cursor or Claude Code that block edits breaking the conventions, plus a `/handbook-review` command that checks a branch against the handbook |
+| Agent tooling | A handbook in `docs/handbook/` with a non-negotiables page, a routing page that maps tasks and files to pages for agents, `AGENTS.md` (read by Codex, Cursor, and most agents; `CLAUDE.md` is a one-line `@AGENTS.md` import for Claude Code), and hooks for Cursor or Claude Code that block edits breaking the conventions, plus a `/handbook-review` command that checks a branch against the handbook |
 | Upgrades | `pnpm next:upgrade` and `pnpm next:agents-md`, which wrap the official Next.js codemods |
 
 ## Options
 
-kickoff starts by asking what kind of project it is (marketing site, careers or landing page, content site or blog, or web app) and for a sentence describing it. The description goes into `CLAUDE.md`, the handbook, and the README, so agents know what they're building. The project type pre-selects the add-ons that usually fit it in a single checklist, and you can name any other npm packages to add.
+kickoff starts by asking what kind of project it is (marketing site, careers or landing page, content site or blog, or web app) and for a sentence describing it. The description goes into `AGENTS.md`, the handbook, and the README, so agents know what they're building. The project type pre-selects the add-ons that usually fit it in a single checklist, and you can name any other npm packages to add.
 
 | Option | Adds |
 | --- | --- |

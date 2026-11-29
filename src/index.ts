@@ -234,7 +234,7 @@ export const main = async () => {
         },
         {
           initial: "",
-          message: `Describe it in a sentence or two ${chalk.dim("(goes into CLAUDE.md and the handbook so agents know what they're building)")}:`,
+          message: `Describe it in a sentence or two ${chalk.dim("(goes into AGENTS.md and the handbook so agents know what they're building)")}:`,
           name: "projectDescription",
           type: "text",
         },

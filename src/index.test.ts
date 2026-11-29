@@ -448,7 +448,7 @@ describe("kickoff CLI", () => {
     expect(pkg.dependencies.contentful).toBeUndefined();
     expect(pkg.devDependencies["@playwright/test"]).toBeDefined();
     expect(existsSync(path.join(site, "e2e/smoke.spec.ts"))).toBe(true);
-    expect(readFileSync(path.join(site, "CLAUDE.md"), "utf-8")).toContain(
+    expect(readFileSync(path.join(site, "AGENTS.md"), "utf-8")).toContain(
       "A site for testing kickoff.",
     );
   });

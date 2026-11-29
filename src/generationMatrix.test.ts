@@ -202,6 +202,24 @@ const findMentions = (root: string, pattern: RegExp): string[] =>
         ),
     );
 
+// CLAUDE.md only imports AGENTS.md, so everything else points agents at AGENTS.md.
+// Path lists (labeler, CODEOWNERS) name both files and are exempt.
+const CLAUDE_MD_PATH_LISTS = new Set([
+  ".github/CODEOWNERS",
+  ".github/labeler.yml",
+]);
+
+const findClaudeMdPointers = (root: string): string[] =>
+  findMentions(root, /CLAUDE\.md/).filter((mention) => {
+    const [file = ""] = mention.split(":");
+
+    return (
+      file !== "CLAUDE.md" &&
+      !CLAUDE_MD_PATH_LISTS.has(file) &&
+      !mention.includes("AGENTS.md")
+    );
+  });
+
 // Every CMS a project does not use, as a pattern for its name.
 const otherCmsNames = (cms: Cms): RegExp | null => {
   const others = CMS_IDS.filter((id) => id !== "none" && id !== cms);
@@ -404,7 +422,7 @@ const findMissingScriptReferences = (root: string): string[] => {
       relative.startsWith("docs/") ||
       relative === "Makefile" ||
       relative === "README.md" ||
-      relative === "CLAUDE.md" ||
+      relative === "AGENTS.md" ||
       relative === "package.json"
     );
   });
@@ -573,7 +591,7 @@ const findVercelMentions = (root: string): string[] =>
 const estimateTokens = (text: string): number => Math.ceil(text.length / 4);
 
 const TOKEN_BUDGETS = {
-  // CLAUDE.md, plus what the session-start hook injects: the non-negotiables
+  // AGENTS.md (CLAUDE.md imports it), plus what the session-start hook injects: the non-negotiables
   // (always loaded by design, so agents never skip them) and the routing table.
   alwaysLoaded: 2_750,
   handbookPage: 1_500,
@@ -594,9 +612,10 @@ const findOverBudget = (root: string): string[] => {
 
   return [
     ...over(
-      "always loaded (CLAUDE.md + session-start non-negotiables and routing table)",
+      "always loaded (AGENTS.md via CLAUDE.md + session-start non-negotiables and routing table)",
       estimateTokens(
         read("CLAUDE.md") +
+          read("AGENTS.md") +
           read("docs/handbook/non-negotiables.md") +
           read("docs/handbook/llms.md")
             .split("\n")
@@ -709,6 +728,10 @@ describe("generation matrix", () => {
         "projects not hosted on Vercel should not mention it",
       ).toBe("");
     }
+    expect(
+      findClaudeMdPointers(root).slice(0, 40).join("\n"),
+      "agent instructions live in AGENTS.md; CLAUDE.md only imports it",
+    ).toBe("");
     expect(
       findFunctionDeclarations(root).join("\n"),
       "function declarations (the handbook requires arrow functions)",

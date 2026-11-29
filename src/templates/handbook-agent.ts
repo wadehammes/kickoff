@@ -150,7 +150,7 @@ Details: [testing.md](testing.md), [factories.md](factories.md).
 | New \`api.*\` method | [api-routes.md](api-routes.md) |
 | Factory or PO conventions | [factories.md](factories.md), [testing.md](testing.md) |
 
-Details: [agent-workflow.md](agent-workflow.md), **[CLAUDE.md](../../CLAUDE.md)**.
+Details: [agent-workflow.md](agent-workflow.md), **[AGENTS.md](../../AGENTS.md)**.
 
 ## Feature playbooks (touch order)
 
@@ -200,7 +200,7 @@ Claude uses **\`handbook-drift-check\`** on stop when code changes without handb
 
   return `# Agent workflow
 
-Checklist for **tools and LLMs** in this repo—complements [CLAUDE.md](../../CLAUDE.md) and session/stop hooks.
+Checklist for **tools and LLMs** in this repo—complements [AGENTS.md](../../AGENTS.md) and session/stop hooks.
 
 ## Before the first edit
 

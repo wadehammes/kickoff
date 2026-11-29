@@ -63,7 +63,7 @@ const handbookDocs = () => {
 };
 
 const docPaths = () =>
-  [...handbookDocs(), "README.md", "CLAUDE.md"].filter((doc) =>
+  [...handbookDocs(), "README.md", "AGENTS.md"].filter((doc) =>
     existsSync(doc),
   );
 
@@ -197,7 +197,7 @@ export const collectFindings = () => {
     /^(package\.json|(?:jest|vitest)\.config\.ts|next\.config\.ts|biome\.json|knip\.json|stylelint\.config\.mjs|pnpm-workspace\.yaml|Makefile|\.tool-versions|\.(?:jest|vitest)\/.*|\.github\/.*|scripts\/.*|i18next\.config\.ts)$/,
   );
   const docsChanged = matching(
-    /^(docs\/handbook\/.*\.md|README\.md|CLAUDE\.md)$/,
+    /^(docs\/handbook\/.*\.md|README\.md|AGENTS\.md|CLAUDE\.md)$/,
   );
   const cmsChanged = CMS_DIR ? matching(CMS_DIR) : [];
   const movedOrDeleted = lines(
@@ -238,7 +238,7 @@ export const collectFindings = () => {
     }
 
     findings.push(
-      `This session changed code or config but no handbook chapter. If any change affects how we build things, name the matching page and section (docs/handbook/llms.md routes them) and update it, asking the engineer first if CLAUDE.md says to. If nothing documented changed, you may stop.\n\n${scope.join("\n")}`,
+      `This session changed code or config but no handbook chapter. If any change affects how we build things, name the matching page and section (docs/handbook/llms.md routes them) and update it, asking the engineer first if AGENTS.md says to. If nothing documented changed, you may stop.\n\n${scope.join("\n")}`,
     );
   }
 

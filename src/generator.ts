@@ -16,6 +16,7 @@ import { sortImports } from "./templates/imports.js";
 import {
   type AgentHookScriptName,
   getAgentHookScriptContent,
+  getAgentsMd,
   getApiHelpers,
   getApiUrls,
   getAppError,
@@ -41,11 +42,11 @@ import {
   getButtonComponent,
   getButtonCSS,
   getCIWorkflow,
-  getClaude,
   getClaudeFixWorkflow,
   getClaudeHookScriptNames,
   getClaudeHooksLib,
   getClaudeHooksReadme,
+  getClaudeMd,
   getClaudeReviewWorkflow,
   getClaudeSettingsJson,
   getClaudeWorkflow,
@@ -423,8 +424,9 @@ export const generateProject = async (
   await write(".env.local.example", getEnvLocalExample(a));
   await write("README.md", getReadme(a));
 
-  // ── CLAUDE.md ──────────────────────────────────────────────────────────────
-  await write("CLAUDE.md", getClaude(a));
+  // ── AGENTS.md, and CLAUDE.md importing it ─────────────────────────────────
+  await write("AGENTS.md", getAgentsMd(a));
+  await write("CLAUDE.md", getClaudeMd());
 
   // ── docs/handbook/ ─────────────────────────────────────────────────────────
   await writeHandbook(a, write);

@@ -37,7 +37,7 @@ export interface ProjectAnswers {
   hosting: Hosting;
   /** What the site is for; drives the recommended add-ons. Defaults to "marketing". */
   projectType: ProjectType;
-  /** One or two sentences about the project, written into CLAUDE.md and the handbook. */
+  /** One or two sentences about the project, written into AGENTS.md and the handbook. */
   projectDescription: string;
   /** react-hook-form + zod for validated forms. */
   includeForms: boolean;

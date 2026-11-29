@@ -323,22 +323,36 @@ describe("generateProject", () => {
     );
     const read = (file: string) => readFileSync(path.join(root, file), "utf-8");
 
-    for (const file of ["CLAUDE.md", "README.md", "docs/handbook/README.md"]) {
+    for (const file of ["AGENTS.md", "README.md", "docs/handbook/README.md"]) {
       expect(read(file), file).toContain(
         "Careers site for Rhythm, in English and Spanish.",
       );
     }
-    expect(read("CLAUDE.md")).toContain("## About this project");
-    expect(read("CLAUDE.md")).toContain("a careers or landing page");
+    expect(read("AGENTS.md")).toContain("## About this project");
+    expect(read("AGENTS.md")).toContain("a careers or landing page");
   });
 
   it("names the project type even without a description", async () => {
     const root = await runInTemp(baseAnswers({ projectName: "plain-site" }));
 
-    expect(readFileSync(path.join(root, "CLAUDE.md"), "utf-8")).toContain(
+    expect(readFileSync(path.join(root, "AGENTS.md"), "utf-8")).toContain(
       "Test Site is a marketing site.",
     );
   });
+
+  it.each(["claude", "cursor"] as const)(
+    "keeps the agent instructions in AGENTS.md, imported by CLAUDE.md, for %s",
+    async (agentTooling) => {
+      const root = await runInTemp(
+        baseAnswers({ agentTooling, projectName: `agents-md-${agentTooling}` }),
+      );
+      const read = (file: string) =>
+        readFileSync(path.join(root, file), "utf-8");
+
+      expect(read("CLAUDE.md")).toBe("@AGENTS.md\n");
+      expect(read("AGENTS.md")).toContain("## About this project");
+    },
+  );
 
   it("documents browser tests and forms when those add-ons are on", async () => {
     const root = await runInTemp(
@@ -368,7 +382,7 @@ describe("generateProject", () => {
     const pkg = JSON.parse(
       readFileSync(path.join(root, "package.json"), "utf-8"),
     ) as { scripts: Record<string, string> };
-    const claudeMd = readFileSync(path.join(root, "CLAUDE.md"), "utf-8");
+    const claudeMd = readFileSync(path.join(root, "AGENTS.md"), "utf-8");
 
     expect(pkg.scripts["next:agents-md"]).toContain("--output docs/nextjs.md");
     expect(claudeMd).toContain("docs/nextjs.md");
@@ -871,7 +885,7 @@ describe("generateProject", () => {
       settings.hooks.Stop.map((entry) => entry.hooks[0]?.command),
     ).toContain(".claude/hooks/quality-gate.sh");
 
-    const claudeMd = readFileSync(path.join(root, "CLAUDE.md"), "utf-8");
+    const claudeMd = readFileSync(path.join(root, "AGENTS.md"), "utf-8");
     expect(claudeMd).toContain("Hands-off pipeline");
     expect(claudeMd).toContain("Working with non-technical requesters");
     expect(claudeMd).toContain("src/copy/");

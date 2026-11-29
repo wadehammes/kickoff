@@ -9,7 +9,7 @@ export const getHandbookChangePolicy = (a: ProjectAnswers): string =>
     : "These pages describe what the code does today and are team agreements. When a change seems to affect how we build something, name the page and section, describe the update you'd make, and ask the engineer you're working with before editing it. A broken link or typo can be fixed directly. Once they agree, update the page in the same PR.";
 
 // ---------------------------------------------------------------------------
-// CLAUDE.md
+// AGENTS.md (CLAUDE.md imports it)
 // ---------------------------------------------------------------------------
 
 const PROJECT_TYPE_LABELS: Record<ProjectAnswers["projectType"], string> = {
@@ -27,7 +27,11 @@ export const getProjectSummary = (a: ProjectAnswers): string =>
     .filter(Boolean)
     .join(" ");
 
-export const getClaude = (a: ProjectAnswers): string => {
+// Claude Code reads CLAUDE.md; Codex, Cursor, and most other agents read AGENTS.md.
+// One import keeps a single copy of the instructions for all of them.
+export const getClaudeMd = (): string => "@AGENTS.md\n";
+
+export const getAgentsMd = (a: ProjectAnswers): string => {
   const cms = getCms(a);
   const cmsClause = cms ? `${cms.name}/CMS changes, ` : "";
   return `# Agent instructions
@@ -524,7 +528,7 @@ Which page to read before a task. Written for agents and tools; people should st
 | ------------ | ---------- |
 ${rows.map(([task, page]) => `| ${task} | ${page} |`).join("\n")}
 
-Outside this folder: setup and prerequisites are in the root [README.md](../../README.md), and agent defaults are in [CLAUDE.md](../../CLAUDE.md).${a.includeClaudePipeline ? " How people who aren't engineers request changes is in [working-with-claude.md](../working-with-claude.md)." : ""}
+Outside this folder: setup and prerequisites are in the root [README.md](../../README.md), and agent defaults are in [AGENTS.md](../../AGENTS.md).${a.includeClaudePipeline ? " How people who aren't engineers request changes is in [working-with-claude.md](../working-with-claude.md)." : ""}
 
 ${getHandbookChangePolicy(a)}
 `;
@@ -1227,7 +1231,7 @@ const getHandbookUpgradingSection = (a: ProjectAnswers): string => {
 Use the official codemods instead of editing versions by hand. Both scripts run a pinned version of \`@next/codemod\` with \`pnpm dlx\`.
 
 - **\`pnpm next:upgrade\`** runs \`@next/codemod upgrade minor --yes\`: it bumps Next.js and React to the latest minor release, applies the migration codemods for that jump, and reinstalls. Run \`pnpm lint:all\`, \`pnpm test:ci\` and \`pnpm build\` afterwards and fix anything left over. For a major upgrade, run the codemod with \`major\` and read the upgrade guide first.
-- **\`pnpm next:agents-md\`** writes an index of the Next.js docs bundled in \`node_modules/next/dist/docs\` to \`docs/nextjs.md\` (rerunning replaces it). It lives outside \`CLAUDE.md\` so its ~2,400 tokens load only when an agent looks something up; \`CLAUDE.md\` keeps a one-line pointer. Run it after installing and after every upgrade so agents read docs that match the installed version.
+- **\`pnpm next:agents-md\`** writes an index of the Next.js docs bundled in \`node_modules/next/dist/docs\` to \`docs/nextjs.md\` (rerunning replaces it). It lives outside \`AGENTS.md\` so its ~2,400 tokens load only when an agent looks something up; \`AGENTS.md\` keeps a one-line pointer. Run it after installing and after every upgrade so agents read docs that match the installed version.
 - \`minimumReleaseAge\` in \`pnpm-workspace.yaml\` still applies: if the codemod targets a release less than 7 days old, the install fails. Wait and rerun.${scheduled}
 
 `;
