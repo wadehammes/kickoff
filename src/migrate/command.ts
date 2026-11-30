@@ -29,6 +29,7 @@ import {
   pendingMigrations,
   planMigration,
 } from "./apply.js";
+import { renderBase } from "./base.js";
 import { detectAnswers } from "./detect.js";
 import { MIGRATIONS } from "./migrations.js";
 import { getMigrationPrompt } from "./prompt.js";
@@ -44,8 +45,8 @@ const printHelp = () => {
   console.log(`Usage: kickoff migrate [options]
 
 Brings a project kickoff generated up to this version of kickoff. Applies each
-release's changes to the files kickoff wrote, marks conflicts where the project
-changed them too, and hands what's left to an AI agent.
+release's changes to the files kickoff wrote, merges them into files the project
+changed too (marking only lines both changed), and hands what's left to an AI agent.
 
 Options:
   --dir <path>       Project to migrate (default: current directory)
@@ -55,6 +56,8 @@ Options:
   --yes              Use the detected answers without asking
   --agent <name>     ${Object.keys(HARNESSES).join(", ")}, any CLI that takes a prompt as its
                      first argument, or "${NO_AGENT}" to print the prompt instead
+  --offline          Don't download the project's kickoff release to merge against;
+                     edited files get two-way conflict markers instead
   --force            Run even when git has uncommitted changes
   --dry-run          List the changes without writing anything
   -h, --help         Show this help
@@ -74,6 +77,7 @@ const parseMigrateArgs = (args: string[]) => {
         force: { default: false, type: "boolean" },
         from: { type: "string" },
         help: { default: false, short: "h", type: "boolean" },
+        offline: { default: false, type: "boolean" },
         yes: { default: false, type: "boolean" },
       },
       strict: true,
@@ -140,6 +144,7 @@ const RESULT_LABELS: Record<
 > = {
   conflict: chalk.yellow("conflict   "),
   created: chalk.green("created    "),
+  merged: chalk.green("merged     "),
   moved: chalk.cyan("moved      "),
   skipped: chalk.gray("skipped    "),
   transformed: chalk.cyan("edited     "),
@@ -246,14 +251,36 @@ export const runMigrateCommand = async (args: string[]): Promise<void> => {
   }
 
   const migrations = pendingMigrations(from);
-  const plan = planMigration({
+  const input = {
     answers: current.answers,
     files: current.files,
     migrations,
     rendered: await renderProject(current.answers),
     root,
     toVersion: to,
-  });
+  };
+  let plan = planMigration(input);
+
+  // Edited files merge best against what kickoff first wrote, so rebuild that
+  // with the project's own release, only when something needs it.
+  if (
+    plan.outcomes.some((outcome) => outcome.result === "conflict") &&
+    !values.offline &&
+    isVersion(recorded)
+  ) {
+    log(
+      `${chalk.cyan("→")} Fetching kickoff ${recorded} to merge your edits with what it originally wrote ...`,
+    );
+    const base = renderBase(recorded, current.answers);
+    if (base) {
+      plan = planMigration({ ...input, base });
+    } else {
+      log(
+        chalk.yellow("⚠"),
+        `Couldn't run kickoff ${recorded}, so edited files get conflict markers around every change instead.\n`,
+      );
+    }
+  }
 
   if (migrations.length === 0) {
     log(`${chalk.green("✔")} Already up to date with kickoff ${to}.`);

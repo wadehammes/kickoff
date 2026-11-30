@@ -1236,7 +1236,7 @@ Use the official codemods instead of editing versions by hand. Both scripts run 
 
 ## Upgrading kickoff
 
-\`.kickoff.json\` records the kickoff version and answers this repo was made with, and a hash of each file kickoff wrote; don't edit it by hand. To pick up a later kickoff release, run \`npx @nthoftype/kickoff@latest migrate\` on a clean branch. Files still as kickoff wrote them update in place, files this repo changed get conflict markers, and an agent finishes the rest.
+\`.kickoff.json\` records the kickoff version and answers this repo was made with, and a hash of each file kickoff wrote; don't edit it by hand. To pick up a later kickoff release, run \`npx @nthoftype/kickoff@latest migrate\` on a clean branch. Files still as kickoff wrote them update in place, kickoff's changes merge into files this repo changed (only lines both changed get conflict markers), and an agent finishes the rest.
 
 `;
 };

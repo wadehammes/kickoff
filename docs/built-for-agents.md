@@ -12,7 +12,7 @@ Every project comes with `docs/handbook/`: one page per part of the work, and an
 
 Already have a codebase? [`kickoff handbook`](kickoff-handbook.md) has your agent of choice (Claude Code, Cursor, Codex, Gemini, or anything else that takes a prompt) study the code and write the same handbook for it, with examples from your own files.
 
-Made your site with an older kickoff? [`kickoff migrate`](kickoff-migrate.md) brings it up to date and hands anything you've customized to your agent to merge.
+Made your site with an older kickoff? [`kickoff migrate`](kickoff-migrate.md) brings it up to date and merges kickoff's changes with yours.
 
 ## Hooks that enforce the rules
 

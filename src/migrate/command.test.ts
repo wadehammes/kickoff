@@ -14,9 +14,11 @@ import process from "node:process";
 import prompts from "prompts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getKickoffVersion, MANIFEST_FILE } from "../manifest.js";
+import { renderBase } from "./base.js";
 import { runMigrateCommand } from "./command.js";
 
 vi.mock("prompts", () => ({ default: vi.fn() }));
+vi.mock("./base.js", () => ({ renderBase: vi.fn(() => undefined) }));
 vi.mock("../manifest.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../manifest.js")>()),
   getKickoffVersion: vi.fn(() => "0.0.0-development"),
@@ -113,6 +115,7 @@ beforeEach(() => {
   setTty(false);
   vi.mocked(prompts).mockReset();
   vi.mocked(getKickoffVersion).mockReturnValue("0.0.0-development");
+  vi.mocked(renderBase).mockReset().mockReturnValue(undefined);
 });
 
 afterEach(() => {
@@ -304,5 +307,34 @@ describe("kickoff migrate command", () => {
     );
     expect(output()).toBe("");
     expect(errors()).not.toContain("conflict markers");
+  });
+
+  it("merges edited files against the original release when it can fetch it", async () => {
+    project({ version: "1.4.0" });
+    vi.mocked(renderBase).mockReturnValue(
+      new Map([
+        ["docs/handbook/css.md", "# CSS\n\nThis project's own rules.\n"],
+      ]),
+    );
+
+    expect(await run("--agent", "none")).toBeNull();
+    expect(renderBase).toHaveBeenCalledWith("1.4.0", expect.any(Object));
+    expect(errors()).toContain("Fetching kickoff 1.4.0");
+    expect(read("docs/handbook/css.md")).not.toContain("<<<<<<<");
+  });
+
+  it("falls back to conflict markers when it can't fetch the release", async () => {
+    project({ version: "1.4.0" });
+
+    expect(await run("--agent", "none")).toBeNull();
+    expect(errors()).toContain("Couldn't run kickoff 1.4.0");
+    expect(read("docs/handbook/css.md")).toContain("<<<<<<< this project");
+  });
+
+  it("doesn't fetch anything with --offline", async () => {
+    project({ version: "1.4.0" });
+
+    expect(await run("--offline", "--agent", "none")).toBeNull();
+    expect(renderBase).not.toHaveBeenCalled();
   });
 });

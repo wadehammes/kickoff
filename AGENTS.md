@@ -27,7 +27,9 @@ src/
 │   ├── migrations.ts     ← MIGRATIONS: what each release changed in files kickoff already wrote
 │   ├── types.ts          ← MigrationStep (create, update, move, transform, task) and Migration
 │   ├── apply.ts          ← planMigration / applyMigration: runs the steps, hash checks, conflict markers, updated manifest
-│   ├── markers.ts        ← Line diff with conflict markers around each changed hunk
+│   ├── markers.ts        ← Two-way conflict markers, for when there's no merge base
+│   ├── merge.ts          ← Three-way merge with git merge-file (project, original, kickoff's new copy)
+│   ├── base.ts           ← Rebuilds what the project's kickoff release wrote, from its npm tarball, as the merge base
 │   ├── detect.ts         ← Works out a project's answers from its files, for projects without .kickoff.json
 │   └── prompt.ts         ← The prompt that has an agent resolve conflicts and finish the migration
 └── templates/
@@ -78,7 +80,7 @@ What that looks like in practice:
 - Add a feature file to the scaffold: update the matching handbook chapter and `getHandbookArchitecture`.
 - Change an import path (say, `src/utils/helpers` to `src/utils/environment.helpers`): update every handbook chapter that mentions it.
 - Add a prompt or option: update the `getHandbookPlatform` scripts table, `getReadme`, `docs/options.md` (the Options table and the `--answers` example), and `docs/generated-project.md` (Commands). Add a row to the README's What you get table only for something big.
-- Add or change an agent hook: update `src/templates/agents.ts`, the handbook's `platform.md`, and `docs/agents.md`.
+- Add or change an agent hook: update `src/templates/agents.ts`, the handbook's `platform.md`, and `docs/built-for-agents.md`.
 - Change a rule in `getHandbookConventions` or any other chapter: update its row in `getHandbookNonNegotiables`, and check that `getHandbookLlms` still routes the files it covers.
 - Change the handbook layout (`getHandbookReadme`, `getHandbookLlms`, `getHandbookNonNegotiables`): make the same change to the structure `src/handbook/prompt.ts` asks agents to write, so existing repos and new projects get the same handbook.
 - Add anything Vercel-specific to a generated project: put it behind `usesVercel(a)` (`config.ts`). The generation matrix fails if a `hosting: "other"` project mentions Vercel, refresh-content, or the deploy components.

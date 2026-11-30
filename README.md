@@ -33,7 +33,7 @@ The app is only half of it. kickoff also writes down how the project is built, s
 
 kickoff has opinions, and plenty of them. It picks the stack (Next.js App Router, CSS Modules, Biome, pnpm), the packages, and the house rules for how code gets written. Agents do their best work when the rules are written down and nobody has to guess, so kickoff makes the calls up front.
 
-None of it is locked in. Everything kickoff writes is plain code in your repo, and the project never depends on kickoff. Don't like a rule? Change its handbook page and the hook that enforces it, or delete the hook. Add your own packages, hooks, reviewers, and skills alongside kickoff's. Your changes survive [upgrades](docs/kickoff-migrate.md), too. And if you'd rather the opinions were yours from day one, fork it. It's MIT, and every template lives in [`src/templates/`](src/templates/).
+None of it is locked in. Everything kickoff writes is plain code in your repo, and the project never depends on kickoff. Don't like a rule? Change its handbook page and the hook that enforces it, or delete the hook. Add your own packages, hooks, reviewers, and skills alongside kickoff's. Your changes survive [upgrades](docs/kickoff-migrate.md), too. And if you'd rather the opinions were yours from day one, fork it. Every template lives in [`src/templates/`](src/templates/).
 
 ## Quick start
 
@@ -78,7 +78,7 @@ Plus optional i18n, analytics, email, reCAPTCHA, forms, and Playwright tests. [E
 | `BRAND.md` and `DESIGN.md` | Keep copy on-voice and say what each design token is for. A skill helps you fill in each one. |
 | Token budgets | Every page has one, and kickoff's tests fail if a page grows past it. |
 
-The [full tour](docs/agents.md) has the details. Want Claude to ship changes without anyone babysitting PRs? There's a [hands-off pipeline](docs/claude-pipeline.md) for that.
+The [full tour](docs/built-for-agents.md) has the details. Want Claude to ship changes without anyone babysitting PRs? There's a [hands-off pipeline](docs/claude-pipeline.md) for that.
 
 ## Three commands
 
@@ -90,7 +90,7 @@ The [full tour](docs/agents.md) has the details. Want Claude to ship changes wit
 
 ## Docs
 
-- [Built for agents](docs/agents.md): the handbook, hooks, reviewers, skills, and token budgets
+- [Built for agents](docs/built-for-agents.md): the handbook, hooks, reviewers, skills, and token budgets
 - [Options and answers](docs/options.md): every question, the answers file, and package versions
 - [The hands-off Claude pipeline](docs/claude-pipeline.md): from request to production with no one reviewing routine PRs
 - [Working in a generated project](docs/generated-project.md): first steps, setting up the site, and everyday commands

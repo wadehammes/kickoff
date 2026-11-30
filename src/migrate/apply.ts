@@ -18,6 +18,7 @@ import {
 } from "../manifest.js";
 import type { ProjectAnswers } from "../types.js";
 import { withConflictMarkers } from "./markers.js";
+import { mergeThreeWay } from "./merge.js";
 import { MIGRATIONS } from "./migrations.js";
 import type { Migration, MigrationStep } from "./types.js";
 
@@ -26,6 +27,7 @@ export type MigrationOutcome = {
   result:
     | "created"
     | "updated"
+    | "merged"
     | "moved"
     | "transformed"
     | "conflict"
@@ -93,6 +95,11 @@ const listDiskFiles = (root: string, dir: string): string[] => {
 
 type PlanInput = {
   answers: ProjectAnswers;
+  /**
+   * What the project's kickoff version originally wrote, by path. With it,
+   * edited files get a three-way merge; without it, two-way conflict markers.
+   */
+  base?: Map<string, string>;
   /** Hashes of files as kickoff last wrote them (from .kickoff.json). */
   files: Record<string, string>;
   migrations: Migration[];
@@ -104,6 +111,7 @@ type PlanInput = {
 /** Works out every change without touching the disk. */
 export const planMigration = ({
   answers,
+  base,
   files,
   migrations,
   rendered,
@@ -115,6 +123,9 @@ export const planMigration = ({
   const conflicts: string[] = [];
   const tasks: string[] = [];
   const hashes = { ...files };
+  const handled = new Set<string>();
+  // A moved file's original is the one at its old path.
+  const originalPath = new Map<string, string>();
 
   const read = (file: string): string | undefined => {
     if (changes.has(file)) {
@@ -165,27 +176,60 @@ export const planMigration = ({
     outcomes.push({ path: file, result });
   };
 
+  // The project's copy differs from kickoff's new one: replace it if it's
+  // still kickoff's, merge it if we know the original, or mark it.
+  const reconcile = (file: string, current: string, next: RenderedFile) => {
+    const original = base?.get(originalPath.get(file) ?? file);
+
+    if (files[file] === hashContent(current) || original === current) {
+      write(file, next, "updated");
+      return;
+    }
+
+    const merged =
+      original === undefined
+        ? undefined
+        : mergeThreeWay(current, original, next.content, toVersion);
+
+    if (merged === undefined) {
+      conflict(file, current, next);
+      return;
+    }
+
+    changes.set(file, { content: merged.content, executable: next.executable });
+    hashes[file] = hashContent(next.content);
+    if (merged.conflicts) {
+      conflicts.push(file);
+    }
+    outcomes.push({
+      path: file,
+      result: merged.conflicts ? "conflict" : "merged",
+    });
+  };
+
   const run = (step: MigrationStep) => {
     switch (step.kind) {
       case "create":
         for (const file of expandRendered(step.path)) {
-          if (conflicts.includes(file)) {
+          if (handled.has(file)) {
             continue;
           }
+          handled.add(file);
           const next = rendered.get(file) as RenderedFile;
           const current = read(file);
           if (current === undefined) {
             write(file, next, "created");
           } else if (current !== next.content) {
-            conflict(file, current, next);
+            reconcile(file, current, next);
           }
         }
         return;
       case "update":
         for (const file of expandRendered(step.path)) {
-          if (conflicts.includes(file)) {
+          if (handled.has(file)) {
             continue;
           }
+          handled.add(file);
           const next = rendered.get(file) as RenderedFile;
           const current = read(file);
           if (current === undefined) {
@@ -196,10 +240,8 @@ export const planMigration = ({
             });
           } else if (current === next.content) {
             hashes[file] = hashContent(current);
-          } else if (files[file] === hashContent(current)) {
-            write(file, next, "updated");
           } else {
-            conflict(file, current, next);
+            reconcile(file, current, next);
           }
         }
         return;
@@ -225,6 +267,7 @@ export const planMigration = ({
         }
         changes.set(step.to, { content: current, executable: false });
         changes.set(step.from, null);
+        originalPath.set(step.to, step.from);
         delete hashes[step.from];
         outcomes.push({
           note: `to ${step.to}`,
