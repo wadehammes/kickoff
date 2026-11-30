@@ -60,6 +60,7 @@ src/
     ├── types.ts          ← KeysMatch, PropsWithChildrenOnly
     └── utils.ts          ← array/string/url/environment/contentful/style/factory helpers, constants, interfaces
 
+docs/                      ← kickoff's own user docs (options, agents, pipeline, commands, contributing); the README links here
 fixtures/scaffold-e2e/     ← Answer JSON for scaffold E2E (cursor-static, cursor-selfhost-i18n, cursor-vitest, claude-static, claude-pipeline, claude-pipeline-i18n, cursor-contentful-all, cursor-prismic, claude-sanity, claude-prismic)
 .cursor/                   ← Cursor hooks for this repo (see .cursor/hooks/README.md)
 ```
@@ -76,8 +77,8 @@ What that looks like in practice:
 - Change the factory pattern: update `getHandbookConventions` and `getHandbookComponents`.
 - Add a feature file to the scaffold: update the matching handbook chapter and `getHandbookArchitecture`.
 - Change an import path (say, `src/utils/helpers` to `src/utils/environment.helpers`): update every handbook chapter that mentions it.
-- Add a prompt or option: update the `getHandbookPlatform` scripts table, `getReadme`, and the root `README.md` (the Options table, the `--answers` example, and Working in a generated project).
-- Add or change an agent hook: update `src/templates/agents.ts`, the handbook's `platform.md`, and the root `README.md` (What you get, and Options).
+- Add a prompt or option: update the `getHandbookPlatform` scripts table, `getReadme`, `docs/options.md` (the Options table and the `--answers` example), and `docs/generated-project.md` (Commands). Add a row to the README's What you get table only for something big.
+- Add or change an agent hook: update `src/templates/agents.ts`, the handbook's `platform.md`, and `docs/agents.md`.
 - Change a rule in `getHandbookConventions` or any other chapter: update its row in `getHandbookNonNegotiables`, and check that `getHandbookLlms` still routes the files it covers.
 - Change the handbook layout (`getHandbookReadme`, `getHandbookLlms`, `getHandbookNonNegotiables`): make the same change to the structure `src/handbook/prompt.ts` asks agents to write, so existing repos and new projects get the same handbook.
 - Add anything Vercel-specific to a generated project: put it behind `usesVercel(a)` (`config.ts`). The generation matrix fails if a `hosting: "other"` project mentions Vercel, refresh-content, or the deploy components.
@@ -91,7 +92,7 @@ What that looks like in practice:
 - Add, rename, or remove a token in `getVariablesCSS` (`styles.ts`): update its row in `getTokenRoles` (`design.ts`). The generation matrix fails if `DESIGN.md` names a token `variables.css` doesn't define. Values never go in `DESIGN.md`.
 - Change a file kickoff writes in a way existing projects should get (a fix, new guidance, a new file): add a step for it to the next release's entry in `MIGRATIONS` (`src/migrate/migrations.ts`). Name the paths, and `kickoff migrate` takes the content from the current templates. Prefer a `transform` when the change is small and the file is one people edit. `src/migrate/migrate.test.ts` fails if a step names a file kickoff doesn't write.
 - Change the `/handbook-review` command (`getHandbookReviewCommand` in `agents.ts`): keep its list of hook rules in step with the hooks tables in `getClaudeHooksReadme` and `getCursorHooksReadme`.
-- Change the Claude pipeline (`includeClaudePipeline`: workflows in `github.ts`, the quality gate in `agents.ts`, Playwright in `testing.ts`): update `getHandbookPipelineSection` and the `getPipeline*` helpers in `docs.ts` (rendered into `releases.md`), `getClaudePipelineInstructions` (the generated `AGENTS.md`), `getWorkingWithClaudeGuide` (`docs/working-with-claude.md`, for requesters who aren't engineers), the root `README.md`, and `fixtures/scaffold-e2e/claude-pipeline.json` if the answers change.
+- Change the Claude pipeline (`includeClaudePipeline`: workflows in `github.ts`, the quality gate in `agents.ts`, Playwright in `testing.ts`): update `getHandbookPipelineSection` and the `getPipeline*` helpers in `docs.ts` (rendered into `releases.md`), `getClaudePipelineInstructions` (the generated `AGENTS.md`), `getWorkingWithClaudeGuide` (`docs/working-with-claude.md`, for requesters who aren't engineers), `docs/claude-pipeline.md`, and `fixtures/scaffold-e2e/claude-pipeline.json` if the answers change.
 
 ## Conventions the scaffolded code follows
 
