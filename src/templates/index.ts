@@ -1,6 +1,7 @@
 export * from "./agents.js";
 export * from "./api.js";
 export * from "./app.js";
+export * from "./biome.js";
 export * from "./brand.js";
 export * from "./cms/contentful.js";
 export * from "./cms/index.js";

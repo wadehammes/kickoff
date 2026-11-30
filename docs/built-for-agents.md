@@ -14,18 +14,21 @@ Already have a codebase? [`kickoff handbook`](kickoff-handbook.md) has your agen
 
 Made your site with an older kickoff? [`kickoff migrate`](kickoff-migrate.md) brings it up to date and merges kickoff's changes with yours.
 
-## Hooks that enforce the rules
+## Rules that enforce themselves
 
-A rule that's only written down is a suggestion. Cursor or Claude Code hooks run on every edit, so these ones stick:
+A rule that's only written down is a suggestion. Most of the handbook's rules that a pattern can match live in Biome, as one GritQL plugin per rule in `tools/biome/plugins/`: arrow functions, no `React.FC`, the object form of `classNames`, `src/` imports, no barrel files or enums, no `margin-top`, nested `@media`, and factories and test mocks where the handbook puts them. They're errors, so they run in the editor, in `pnpm lint`, and in CI, for people and agents alike. Each message links to the section that states its rule.
 
-- Edits are blocked when they add code comments, `margin-top`, top-level or custom `@media`, `index.ts` barrels, placeholder names, factories outside `src/tests/factories/`, or a component folder that didn't come from `pnpm scaffold`.
+Cursor or Claude Code hooks cover the rest, on every edit:
+
+- Biome runs on the file before and after the edit, and the agent hears about any rule the edit broke right away. An older file that already breaks one can still be edited.
+- Edits are blocked when they add code comments or a component folder that didn't come from `pnpm scaffold`.
 - So are destructive git commands, force pushes to protected branches, and hand edits to generated CMS types.
 - After each edit, the agent hears which handbook page the change touches.
 - Before the agent finishes, a drift check flags code that changed without a handbook update, links that no longer resolve, and docs that mention `pnpm` scripts that don't exist. Hands-off pipeline projects add a quality gate that keeps Claude working until typecheck, lint, tests, and knip all pass.
 
 ## A review command for everything else
 
-`/handbook-review` reviews a branch the way a teammate who knows the handbook would. It routes each changed file to its pages, runs the linters without fixing anything, checks every added line against the non-negotiables, and reports each finding with a link to the rule and a suggested fix. Code written outside an agent session never met the hooks, so this is where it gets the same treatment. Reply **go** and the agent makes the fixes.
+`/handbook-review` reviews a branch the way a teammate who knows the handbook would. It routes each changed file to its pages, runs the linters without fixing anything, checks every added line against the non-negotiables, and reports each finding with a link to the rule and a suggested fix. Code written outside an agent session never met the hooks, so this is where it gets the same treatment, along with everything a pattern can't catch. Reply **go** and the agent makes the fixes.
 
 ## Read-only reviewers
 

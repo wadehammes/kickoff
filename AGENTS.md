@@ -37,6 +37,7 @@ src/
     ├── agents.ts         ← .cursor/ and .claude/ hooks, rules, commands, READMEs for generated projects
     ├── api.ts            ← src/api/ helpers and urls
     ├── app.ts            ← src/app/ layout, pages, routes, error, manifest, robots, sitemap
+    ├── biome.ts          ← Biome GritQL plugins for the handbook rules a pattern can match (tools/biome/plugins/)
     ├── components.ts     ← Navigation, Footer, ExitDraftModeLink, NotFoundPage
     ├── config.ts         ← package.json, tsconfig, biome, jest, postcss, env...
     ├── cms/
@@ -83,6 +84,7 @@ What that looks like in practice:
 - Change an import path (say, `src/utils/helpers` to `src/utils/environment.helpers`): update every handbook chapter that mentions it.
 - Add a prompt or option: update the `getHandbookPlatform` scripts table, `getReadme`, `docs/options.md` (the Options table and the `--answers` example), and `docs/generated-project.md` (Commands). Add a row to the README's What you get table only for something big.
 - Add or change an agent hook: update `src/templates/agents.ts`, the handbook's `platform.md`, and `docs/built-for-agents.md`.
+- Add a handbook rule a pattern can match: write it as a Biome plugin in `src/templates/biome.ts`, not as a hook. End its message with `See docs/handbook/<page>.md#<section>.` for the section that states the rule; the generation matrix fails if that section doesn't exist. `src/biomePlugins.integration.test.ts` checks each plugin catches its rule and that generated code passes all of them. Keep regexes capture-free (`(?:…)`), because a capture group crashes the plugin.
 - Change a rule in `getHandbookConventions` or any other chapter: update its row in `getHandbookNonNegotiables`, and check that `getHandbookLlms` still routes the files it covers.
 - Change the handbook layout (`getHandbookReadme`, `getHandbookLlms`, `getHandbookNonNegotiables`): make the same change to the structure `src/handbook/prompt.ts` asks agents to write, so existing repos and new projects get the same handbook.
 - Add anything Vercel-specific to a generated project: put it behind `usesVercel(a)` (`config.ts`). The generation matrix fails if a `hosting: "other"` project mentions Vercel, refresh-content, or the deploy components.

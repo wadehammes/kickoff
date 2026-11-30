@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { ProjectAnswers } from "../types.js";
+import { BIOME_PLUGIN_DIR } from "./biome.js";
 import { getCms, listGeneratedPaths, usesCms } from "./cms/index.js";
 import type { CmsAdapter } from "./cms/types.js";
 import { getAgentDir, getBaseBranch } from "./config.js";
@@ -18,19 +19,24 @@ const cursorHooksAssetDir = path.join(scaffoldAssetsDir, "cursor-hooks");
 const cursorHooksExtraDir = path.join(scaffoldAssetsDir, "cursor-hooks-extra");
 const claudeHooksAssetDir = path.join(scaffoldAssetsDir, "claude-hooks");
 
+const sharedHooksAssetDir = path.join(scaffoldAssetsDir, "hooks");
+
 const readScaffoldAsset = (dir: string, name: string): string =>
   readFileSync(path.join(dir, name), "utf8");
+
+export const LINT_HANDBOOK_EDIT_HOOK = "lint-handbook-edit.mjs";
+
+/** Runs Biome before and after each edit and reports handbook rules it broke. */
+export const getLintHandbookEditMjs = (tooling: "cursor" | "claude"): string =>
+  readScaffoldAsset(sharedHooksAssetDir, LINT_HANDBOOK_EDIT_HOOK).replace(
+    'const TOOLING = "claude";',
+    `const TOOLING = "${tooling}";`,
+  );
 
 export const AGENT_HOOK_SCRIPT_NAMES = [
   "session-handbook-routing.sh",
   "block-added-comments.sh",
-  "block-toplevel-media.sh",
-  "block-custom-media.sh",
-  "block-margin-top.sh",
-  "block-placeholder-names.sh",
   "enforce-scaffold.sh",
-  "block-barrel-files.sh",
-  "enforce-factory-location.sh",
   "handbook-sync-nudge.sh",
   "check-css-nesting.sh",
   "handbook-drift-check.sh",
@@ -43,10 +49,7 @@ export const CLAUDE_ONLY_HOOK_SCRIPT_NAMES = [
 ] as const;
 
 export const CURSOR_EXTRA_HOOK_SCRIPT_NAMES = [
-  "block-query-hook-mocks.sh",
-  "enforce-handbook-edit.sh",
   "lint-all-check.sh",
-  "handbook-test-drift-check.sh",
   "session-stop-checks.sh",
   "block-destructive-git.sh",
   "block-co-authored-by-commit.sh",
@@ -281,130 +284,6 @@ exit 0
 `;
 };
 
-export const getBlockToplevelMediaSh = (): string => {
-  return `#!/usr/bin/env bash
-set -euo pipefail
-
-# preToolUse: deny top-level @media blocks in CSS.
-
-source "$(dirname "$0")/_lib.sh"
-hook_input
-
-file="$(tool_file_path)"
-
-case "$file" in
-  *.css) ;;
-  *) exit 0 ;;
-esac
-
-added="$(tool_added_text)"
-
-violations="$(printf '%s\\n' "$added" | grep -nE '^@media' || true)"
-
-if [ -n "$violations" ]; then
-  reason="$(printf 'Blocked: this edit adds a top-level @media block. CSS convention here is mobile-first base styles with @media (width >= 800px/1120px) nested INSIDE each selector, not top-level @media blocks that group selectors. Move each media query inside the rule it modifies. See docs/handbook/css.md (CSS).\\n\\nOffending lines:\\n%s' "$violations")"
-  deny_tool "$reason"
-fi
-
-exit 0
-`;
-};
-
-export const getBlockCustomMediaSh = (): string => {
-  return `#!/usr/bin/env bash
-set -euo pipefail
-
-# preToolUse: deny @custom-media in CSS.
-
-source "$(dirname "$0")/_lib.sh"
-hook_input
-
-file="$(tool_file_path)"
-
-case "$file" in
-  *.css) ;;
-  *) exit 0 ;;
-esac
-
-added="$(tool_added_text)"
-
-violations="$(printf '%s\\n' "$added" | grep -nE '@custom-media|@media[[:space:]]*\\(--' || true)"
-
-if [ -n "$violations" ]; then
-  reason="$(printf 'Blocked: this edit uses @custom-media (or an @media (--var) reference), which is unreliable here. Use range-syntax media queries instead, e.g. @media (width >= 800px) or @media (width >= 1120px). See docs/handbook/css.md (CSS).\\n\\nOffending lines:\\n%s' "$violations")"
-  deny_tool "$reason"
-fi
-
-exit 0
-`;
-};
-
-export const getBlockMarginTopSh = (): string => {
-  return `#!/usr/bin/env bash
-set -euo pipefail
-
-# preToolUse: deny margin-top in CSS.
-
-source "$(dirname "$0")/_lib.sh"
-hook_input
-
-file="$(tool_file_path)"
-
-case "$file" in
-  *.css) ;;
-  *) exit 0 ;;
-esac
-
-added="$(tool_added_text)"
-
-violations="$(printf '%s\\n' "$added" \\
-  | grep -nE 'margin-top[[:space:]]*:' \\
-  | grep -v 'scroll-margin-top' \\
-  | grep -vE 'margin-top[[:space:]]*:[[:space:]]*0[a-z%]*[[:space:]]*;?' \\
-  || true)"
-
-if [ -n "$violations" ]; then
-  reason="$(printf 'Blocked: this edit adds margin-top. Do not use margin-top for spacing — put siblings in a flex container and use gap (e.g. display: flex; flex-direction: column; gap: var(--sizing-1)). See docs/handbook/css.md (CSS → Style rules).\\n\\nOffending lines:\\n%s' "$violations")"
-  deny_tool "$reason"
-fi
-
-exit 0
-`;
-};
-
-export const getBlockPlaceholderNamesSh = (): string => {
-  return `#!/usr/bin/env bash
-set -euo pipefail
-
-# preToolUse: deny generic placeholder identifiers in TS/TSX.
-
-source "$(dirname "$0")/_lib.sh"
-hook_input
-
-file="$(tool_file_path)"
-
-case "$file" in
-  *.ts | *.tsx) ;;
-  *) exit 0 ;;
-esac
-
-added="$(tool_added_text)"
-
-names='raw|tmp|temp|val|thing|foo|bar|stuff'
-
-violations="$(printf '%s\\n' "$added" | grep -nE \\
-  "(\\b(const|let|var)[[:space:]]+($names)\\b)|(\\(($names)[[:space:]]*(:|,|\\)))|(,[[:space:]]*($names)[[:space:]]*(:|,|\\)))|(\\b($names)[[:space:]]*=>)" \\
-  || true)"
-
-if [ -n "$violations" ]; then
-  reason="$(printf 'Blocked: this edit names a const/let/var binding or a function parameter with a generic placeholder (one of: raw, tmp, temp, val, thing, foo, bar, stuff). Use a semantic name that describes what the value IS — its domain meaning, format, or source (e.g. encodedValue, cookieString, metadataEntry, apiResponse, candidateSlug, trimmedDescription). See docs/handbook/conventions.md (TypeScript → semantic parameter and variable names).\\n\\nOffending lines:\\n%s' "$violations")"
-  deny_tool "$reason"
-fi
-
-exit 0
-`;
-};
-
 export const getEnforceScaffoldSh = (): string => {
   return `#!/usr/bin/env bash
 set -euo pipefail
@@ -436,65 +315,6 @@ if [ -d "$dir" ]; then
 fi
 
 reason="Blocked: create new components with the scaffold, not by hand. Run \\\`pnpm scaffold \${folder}\\\` — it stubs the component, CSS module, interfaces, page object, and spec under src/components/\${folder}/, plus a factory in src/tests/factories/, so the folder matches the documented layout. Then edit those files. See docs/handbook/components.md."
-
-deny_tool "$reason"
-exit 0
-`;
-};
-
-export const getBlockBarrelFilesSh = (cms?: CmsAdapter): string => {
-  const componentIndexes = (cms?.indexComponentDirs ?? [])
-    .map(
-      (dir) =>
-        `\n# ${cms?.name} imports these components by folder.\nif [[ "$file" =~ (^|/)${dir.replaceAll(".", "\\.")}/[^/]+/index\\.tsx$ ]]; then\n  exit 0\nfi\n`,
-    )
-    .join("");
-
-  return `#!/usr/bin/env bash
-set -euo pipefail
-
-# preToolUse (Write): deny barrel files under src/.
-
-source "$(dirname "$0")/_lib.sh"
-hook_input
-
-file="$(tool_file_path)"
-
-[ -z "$file" ] && exit 0
-
-if [[ ! "$file" =~ (^|/)src/(.*/)?index\\.tsx?$ ]]; then
-  exit 0
-fi
-${componentIndexes}
-reason="Blocked: no barrel files. Do not add index.ts/index.tsx that re-exports from other modules — import directly from the defining module (e.g. \\\`from \\"src/components/PlanCard/PlanCard.component\\"\\\`). App Router route files use page.tsx/layout.tsx, not index barrels. See docs/handbook/conventions.md."
-
-deny_tool "$reason"
-exit 0
-`;
-};
-
-export const getEnforceFactoryLocationSh = (): string => {
-  return `#!/usr/bin/env bash
-set -euo pipefail
-
-# preToolUse (Write): factories must live in src/tests/factories/.
-
-source "$(dirname "$0")/_lib.sh"
-hook_input
-
-file="$(tool_file_path)"
-
-case "$file" in
-  *.factory.ts) ;;
-  *) exit 0 ;;
-esac
-
-case "$file" in
-  */src/tests/factories/* | src/tests/factories/*) exit 0 ;;
-esac
-
-base="$(basename "$file")"
-reason="Blocked: factories live in src/tests/factories/, not next to the component. Create this as src/tests/factories/\${base} (subclass BaseFactory, export a singleton). Grouping factories in one folder keeps shared test data discoverable and avoids circular imports. See docs/handbook/conventions.md (testing / factories)."
 
 deny_tool "$reason"
 exit 0
@@ -634,17 +454,8 @@ exit 0
 `;
 };
 
-export const getBlockQueryHookMocksSh = (): string =>
-  readScaffoldAsset(cursorHooksExtraDir, "block-query-hook-mocks.sh");
-
-export const getEnforceHandbookEditSh = (): string =>
-  readScaffoldAsset(cursorHooksExtraDir, "enforce-handbook-edit.sh");
-
 export const getLintAllCheckSh = (): string =>
   readScaffoldAsset(cursorHooksExtraDir, "lint-all-check.sh");
-
-export const getHandbookTestDriftCheckSh = (): string =>
-  readScaffoldAsset(cursorHooksExtraDir, "handbook-test-drift-check.sh");
 
 export const getCursorBlockDestructiveGitSh = (): string =>
   readScaffoldAsset(cursorHooksExtraDir, "block-destructive-git.sh");
@@ -747,49 +558,14 @@ export const getCursorHooksJson = (a: ProjectAnswers): string => {
       timeout: 10,
     },
     {
-      command: ".cursor/hooks/block-toplevel-media.sh",
-      matcher: "Write|StrReplace",
-      timeout: 10,
-    },
-    {
-      command: ".cursor/hooks/block-custom-media.sh",
-      matcher: "Write|StrReplace",
-      timeout: 10,
-    },
-    {
-      command: ".cursor/hooks/block-margin-top.sh",
-      matcher: "Write|StrReplace",
-      timeout: 10,
-    },
-    {
-      command: ".cursor/hooks/block-placeholder-names.sh",
-      matcher: "Write|StrReplace",
-      timeout: 10,
-    },
-    {
       command: ".cursor/hooks/enforce-scaffold.sh",
       matcher: "Write",
       timeout: 10,
     },
     {
-      command: ".cursor/hooks/block-barrel-files.sh",
-      matcher: "Write",
-      timeout: 10,
-    },
-    {
-      command: ".cursor/hooks/enforce-factory-location.sh",
-      matcher: "Write",
-      timeout: 10,
-    },
-    {
-      command: ".cursor/hooks/block-query-hook-mocks.sh",
+      command: `.cursor/hooks/${LINT_HANDBOOK_EDIT_HOOK} before`,
       matcher: "Write|StrReplace",
-      timeout: 10,
-    },
-    {
-      command: ".cursor/hooks/enforce-handbook-edit.sh",
-      matcher: "Write|StrReplace",
-      timeout: 45,
+      timeout: 30,
       failClosed: false,
     },
   ];
@@ -828,6 +604,11 @@ export const getCursorHooksJson = (a: ProjectAnswers): string => {
         ],
         preToolUse,
         postToolUse: [
+          {
+            command: `.cursor/hooks/${LINT_HANDBOOK_EDIT_HOOK} after`,
+            matcher: "Write|StrReplace",
+            timeout: 30,
+          },
           {
             command: ".cursor/hooks/handbook-sync-nudge.sh",
             matcher: "Write|StrReplace",
@@ -961,35 +742,19 @@ export const getClaudeSettingsJson = (a: ProjectAnswers): string => {
             ...hook(".claude/hooks/block-added-comments.sh"),
           },
           {
-            matcher: "Write|Edit",
-            ...hook(".claude/hooks/block-toplevel-media.sh"),
-          },
-          {
-            matcher: "Write|Edit",
-            ...hook(".claude/hooks/block-custom-media.sh"),
-          },
-          {
-            matcher: "Write|Edit",
-            ...hook(".claude/hooks/block-margin-top.sh"),
-          },
-          {
-            matcher: "Write|Edit",
-            ...hook(".claude/hooks/block-placeholder-names.sh"),
-          },
-          {
             matcher: "Write",
             ...hook(".claude/hooks/enforce-scaffold.sh"),
           },
           {
-            matcher: "Write",
-            ...hook(".claude/hooks/block-barrel-files.sh"),
-          },
-          {
-            matcher: "Write",
-            ...hook(".claude/hooks/enforce-factory-location.sh"),
+            matcher: "Write|Edit",
+            ...hook(`.claude/hooks/${LINT_HANDBOOK_EDIT_HOOK} before`),
           },
         ],
         PostToolUse: [
+          {
+            matcher: "Write|Edit",
+            ...hook(`.claude/hooks/${LINT_HANDBOOK_EDIT_HOOK} after`),
+          },
           {
             matcher: "Write|Edit",
             ...hook(".claude/hooks/handbook-sync-nudge.sh"),
@@ -1058,6 +823,13 @@ const getCommandsSection = (dir: string): string => `## Commands
 - \`/handbook-review [base branch or file paths]\` ([\`${dir}/commands/handbook-review.md\`](../commands/handbook-review.md)) reviews the branch against the handbook and reports findings without editing anything. Use it on code written outside an agent session, which never went through these hooks.
 `;
 
+const getBiomeRulesSection = (): string => `## Handbook rules in Biome
+
+Most handbook rules a pattern can match live in Biome, not in these hooks: \`noEnum\` in \`biome.json\`, and one GritQL plugin per rule in [\`${BIOME_PLUGIN_DIR}/\`](../../${BIOME_PLUGIN_DIR}/). They run in the editor, in \`pnpm lint\`, and in CI, so code a person writes gets the same checks. \`${LINT_HANDBOOK_EDIT_HOOK}\` makes sure an agent hears about a break as soon as it makes one.
+
+To add a rule, add a \`.grit\` file to \`${BIOME_PLUGIN_DIR}/\` with a message that ends with \`See docs/handbook/<page>.md#<section>.\`, list it under \`plugins\` in \`biome.json\`, and make sure that section of the handbook states the rule. Keep regexes capture-free, like \`(?:…)\`; a capture group crashes the plugin.
+`;
+
 export const getCursorHooksReadme = (): string => {
   return `# Cursor hooks
 
@@ -1073,22 +845,18 @@ Shared team files under \`.cursor/\` are tracked in git (\`hooks.json\`, \`hooks
 |--------|-------|--------------|
 | \`session-handbook-routing.sh\` | \`sessionStart\` | Injects the non-negotiables and the handbook routing table (from \`llms.md\`) into session context. |
 | \`block-added-comments.sh\` | \`preToolUse\` | Denies edits that add code comments. |
-| \`block-toplevel-media.sh\` | \`preToolUse\` | Denies top-level \`@media\` in CSS — nest inside selectors. |
-| \`block-custom-media.sh\` | \`preToolUse\` | Denies \`@custom-media\` / \`@media (--var)\` — use range syntax. |
-| \`block-margin-top.sh\` | \`preToolUse\` | Denies \`margin-top\` in CSS (use flex \`gap\`). |
-| \`block-placeholder-names.sh\` | \`preToolUse\` | Denies generic placeholder names in TS/TSX bindings and params. |
 | \`enforce-scaffold.sh\` | \`preToolUse\` (\`Write\`) | Steers new components through \`pnpm scaffold <Name>\`. |
-| \`block-barrel-files.sh\` | \`preToolUse\` (\`Write\`) | Denies new \`index.ts\`/\`index.tsx\` barrels under \`src/\`. |
-| \`enforce-factory-location.sh\` | \`preToolUse\` (\`Write\`) | Denies \`*.factory.ts\` outside \`src/tests/factories/\`. |
+| \`${LINT_HANDBOOK_EDIT_HOOK}\` | \`preToolUse\` and \`postToolUse\` | Runs Biome on the file before and after each edit, and reports any handbook rule the edit broke that the file didn't already break. |
 | \`handbook-sync-nudge.sh\` | \`postToolUse\` | Advisory reminder to update the matching handbook chapter. |
 | \`check-css-nesting.sh\` | \`postToolUse\` | Advisory when CSS nests selectors 4+ levels deep. |
 | \`handbook-drift-check.sh\` | \`stop\` | One follow-up if \`src/\` changed without a handbook update. |
 
+${getBiomeRulesSection()}
 ${getCommandsSection(".cursor")}
 ## Requirements
 
-- \`bash\`, \`jq\`, \`git\` on \`PATH\`
-- Hook scripts must be executable (\`chmod +x .cursor/hooks/*.sh\`)
+- \`bash\`, \`jq\`, \`git\`, and \`node\` on \`PATH\`
+- Hook scripts must be executable (\`chmod +x .cursor/hooks/*\`)
 `;
 };
 
@@ -1120,22 +888,18 @@ Shared team files under \`.claude/\` are tracked in git (\`settings.json\`, \`ho
 |--------|-------|--------------|
 | \`session-handbook-routing.sh\` | \`SessionStart\` | Injects the non-negotiables and the handbook routing table (from \`llms.md\`) into session context. |
 | \`block-added-comments.sh\` | \`PreToolUse\` | Denies edits that add code comments. |
-| \`block-toplevel-media.sh\` | \`PreToolUse\` | Denies top-level \`@media\` in CSS — nest inside selectors. |
-| \`block-custom-media.sh\` | \`PreToolUse\` | Denies \`@custom-media\` / \`@media (--var)\` — use range syntax. |
-| \`block-margin-top.sh\` | \`PreToolUse\` | Denies \`margin-top\` in CSS (use flex \`gap\`). |
-| \`block-placeholder-names.sh\` | \`PreToolUse\` | Denies generic placeholder names in TS/TSX bindings and params. |
 | \`enforce-scaffold.sh\` | \`PreToolUse\` (\`Write\`) | Steers new components through \`pnpm scaffold <Name>\`. |
-| \`block-barrel-files.sh\` | \`PreToolUse\` (\`Write\`) | Denies new \`index.ts\`/\`index.tsx\` barrels under \`src/\`. |
-| \`enforce-factory-location.sh\` | \`PreToolUse\` (\`Write\`) | Denies \`*.factory.ts\` outside \`src/tests/factories/\`. |
+| \`${LINT_HANDBOOK_EDIT_HOOK}\` | \`PreToolUse\` and \`PostToolUse\` | Runs Biome on the file before and after each edit, and reports any handbook rule the edit broke that the file didn't already break. |
 | \`handbook-sync-nudge.sh\` | \`PostToolUse\` | Advisory reminder to update the matching handbook chapter. |
 | \`check-css-nesting.sh\` | \`PostToolUse\` | Advisory when CSS nests selectors 4+ levels deep. |
-| \`handbook-drift-check.sh\` | \`Stop\` | One follow-up if \`src/\` changed without a handbook update. |
+| \`handbook-drift-check.mjs\` | \`Stop\` | One follow-up if \`src/\` changed without a handbook update. |
 ${pipelineRow}${pipelinePermissions}
+${getBiomeRulesSection()}
 ${getCommandsSection(".claude")}
 ## Requirements
 
-- \`bash\`, \`jq\`, \`git\` on \`PATH\`
-- Hook scripts must be executable (\`chmod +x .claude/hooks/*.sh\`)
+- \`bash\`, \`jq\`, \`git\`, and \`node\` on \`PATH\`
+- Hook scripts must be executable (\`chmod +x .claude/hooks/*\`)
 `;
 };
 
@@ -1198,7 +962,7 @@ Route every changed file through [\`docs/handbook/llms.md\`](../../docs/handbook
 - [\`docs/handbook/non-negotiables.md\`](../../docs/handbook/non-negotiables.md), always. Report a broken non-negotiable before anything else.
 - [\`docs/handbook/testing.md#write-the-test-first\`](../../docs/handbook/testing.md#write-the-test-first), always
 - [\`docs/handbook/decisions.md#feature-playbooks-touch-order\`](../../docs/handbook/decisions.md#feature-playbooks-touch-order), when the branch adds a component, API route, hook, or factory
-- The hooks table in \`${dir}/hooks/README.md\`. Code a person wrote never went through them, so check the same rules: added comments, \`margin-top\`, top-level \`@media\`, barrel files, factories outside \`src/tests/factories/\`, and component folders not made with \`pnpm scaffold\`.
+- The hooks table in \`${dir}/hooks/README.md\`. Code a person wrote never went through them, so check what they block: added comments, and component folders not made with \`pnpm scaffold\`.
 
 Leave a chapter to a step 3 reviewer when only that reviewer's files route to it.
 
@@ -1206,7 +970,7 @@ Read each change with \`git diff -U20 <merge base> -- <file>\`. Open the whole f
 
 ## 3. Run the linters
 
-Run \`pnpm exec biome check <changed files>\`. If the branch changes CSS, also run \`pnpm lint:css\`. Run \`pnpm knip\` too, and report only unused files and exports that are in changed files or that this branch left unused. Don't pass \`--write\` or \`--fix\` to any of them; knip's \`--fix\` deletes files. Report failures in their own group, not as findings. On a small diff, also run \`pnpm handbook:check\`.
+Run \`pnpm exec biome check <changed files>\`. If the branch changes CSS, also run \`pnpm lint:css\`. Run \`pnpm knip\` too, and report only unused files and exports that are in changed files or that this branch left unused. Don't pass \`--write\` or \`--fix\` to any of them; knip's \`--fix\` deletes files. Report a handbook plugin error (\`plugin\` in the output) as a finding under its file, and other failures in their own group. On a small diff, also run \`pnpm handbook:check\`.
 
 Hand the changes to the read-only reviewers in \`${dir}/agents/\` that match them, in parallel: ${reviewerHandOff}. Pass each one the changed files it covers. Add their findings under each file, and don't check those files again for the same rules.
 
@@ -1264,34 +1028,16 @@ export const getAgentHookScriptContent = (
       return getSessionHandbookRoutingSh();
     case "block-added-comments.sh":
       return getBlockAddedCommentsSh();
-    case "block-toplevel-media.sh":
-      return getBlockToplevelMediaSh();
-    case "block-custom-media.sh":
-      return getBlockCustomMediaSh();
-    case "block-margin-top.sh":
-      return getBlockMarginTopSh();
-    case "block-placeholder-names.sh":
-      return getBlockPlaceholderNamesSh();
     case "enforce-scaffold.sh":
       return getEnforceScaffoldSh();
-    case "block-barrel-files.sh":
-      return getBlockBarrelFilesSh(options?.cms);
-    case "enforce-factory-location.sh":
-      return getEnforceFactoryLocationSh();
     case "handbook-sync-nudge.sh":
       return getHandbookSyncNudgeSh(options?.cms);
     case "check-css-nesting.sh":
       return getCheckCssNestingSh();
     case "handbook-drift-check.sh":
       return getHandbookDriftCheckSh();
-    case "block-query-hook-mocks.sh":
-      return getBlockQueryHookMocksSh();
-    case "enforce-handbook-edit.sh":
-      return getEnforceHandbookEditSh();
     case "lint-all-check.sh":
       return getLintAllCheckSh();
-    case "handbook-test-drift-check.sh":
-      return getHandbookTestDriftCheckSh();
     case "session-stop-checks.sh":
       return getSessionStopChecksSh();
     case "block-destructive-git.sh":

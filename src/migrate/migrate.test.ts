@@ -114,6 +114,9 @@ describe("versions", () => {
     expect(versions("1.4.0")).toEqual(["1.5.0", "1.5.1", "1.5.2", "1.6.0"]);
     expect(versions("1.5.0")).toEqual(["1.5.1", "1.5.2", "1.6.0"]);
     expect(versions("1.5.2")).toEqual(["1.6.0"]);
+    expect(
+      pendingMigrations("1.4.0", "1.5.1").map((migration) => migration.version),
+    ).toEqual(["1.5.0", "1.5.1"]);
     expect(versions("1.6.0")).toEqual([]);
   });
 
@@ -152,6 +155,7 @@ describe("migrations", () => {
     const rendered = new Set<string>();
     for (const a of [
       answers(),
+      answers({ testRunner: "vitest" }),
       answers({ agentTooling: "claude", includeClaudePipeline: true }),
     ]) {
       for (const file of (await renderProject(a)).keys()) {
@@ -179,6 +183,69 @@ describe("migrations", () => {
     );
 
     expect(unknown).toEqual([]);
+  });
+
+  it("only remove files kickoff no longer writes", async () => {
+    for (const a of [answers(), answers({ agentTooling: "claude" })]) {
+      const rendered = await renderProject(a);
+      const removed = MIGRATIONS.flatMap((migration) =>
+        migration
+          .steps(a)
+          .flatMap((step) => (step.kind === "remove" ? [step.path] : [])),
+      );
+
+      expect(removed.length).toBeGreaterThan(0);
+      expect(removed.filter((file) => rendered.has(file))).toEqual([]);
+    }
+  });
+
+  it("delete files kickoff stopped writing, unless the project changed them", async () => {
+    const a = answers();
+    const root = tempDir();
+    const why = "Biome checks this rule now";
+    const script = "kickoff's script\n";
+    const migration: Migration = {
+      steps: () => [
+        { kind: "remove", path: "hooks/recorded.sh", why },
+        { kind: "remove", path: "hooks/original.sh", why },
+        { kind: "remove", path: "hooks/edited.sh", why },
+        { kind: "remove", path: "hooks/gone.sh", why },
+      ],
+      summary: "test",
+      version: "9.0.0",
+    };
+    writeFiles(root, {
+      "hooks/edited.sh": `${script}a local tweak\n`,
+      "hooks/original.sh": script,
+      "hooks/recorded.sh": script,
+    });
+
+    const plan = planMigration({
+      answers: a,
+      base: new Map([
+        ["hooks/edited.sh", script],
+        ["hooks/original.sh", script],
+      ]),
+      files: { "hooks/recorded.sh": hashContent(script) },
+      migrations: [migration],
+      rendered: await renderProject(a),
+      root,
+      toVersion: "9.0.0",
+    });
+    applyMigration(root, plan);
+
+    expect(plan.outcomes).toEqual([
+      { path: "hooks/recorded.sh", result: "removed" },
+      { path: "hooks/original.sh", result: "removed" },
+      { note: "edited here", path: "hooks/edited.sh", result: "kept" },
+    ]);
+    expect(existsSync(path.join(root, "hooks/recorded.sh"))).toBe(false);
+    expect(existsSync(path.join(root, "hooks/original.sh"))).toBe(false);
+    expect(read(root, "hooks/edited.sh")).toContain("a local tweak");
+    expect(plan.tasks).toEqual([
+      `\`hooks/edited.sh\`: kickoff no longer writes this file (${why}). This project changed it, so delete it unless something here still uses it.`,
+    ]);
+    expect(plan.manifest.files).not.toHaveProperty("hooks/recorded.sh");
   });
 
   it("bring a 1.4.0 project up to date without touching files it never changed", async () => {
@@ -226,7 +293,9 @@ describe("migrations", () => {
     );
     // Files that already match kickoff's copy never get markers.
     expect(plan.conflicts).toEqual([]);
-    expect(plan.tasks).toHaveLength(1);
+    expect(plan.tasks).toHaveLength(2);
+    expect(plan.tasks.at(-1)).toContain("Run `pnpm lint`");
+    expect(existsSync(path.join(root, "tools/biome/plugins"))).toBe(true);
 
     const manifest = readManifest(root);
     expect(typeof manifest).toBe("object");

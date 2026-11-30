@@ -60,4 +60,5 @@ src/tests/          page objects, factories, and mocks
 e2e/                Playwright tests (browser tests add-on, or the pipeline)
 .github/            CI and, with the pipeline, the Claude workflows and CODEOWNERS
 .claude/, .cursor/  agent hooks and settings
+tools/biome/plugins/  the handbook rules Biome checks
 ```

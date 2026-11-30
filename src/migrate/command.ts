@@ -144,8 +144,10 @@ const RESULT_LABELS: Record<
 > = {
   conflict: chalk.yellow("conflict   "),
   created: chalk.green("created    "),
+  kept: chalk.yellow("kept       "),
   merged: chalk.green("merged     "),
   moved: chalk.cyan("moved      "),
+  removed: chalk.cyan("removed    "),
   skipped: chalk.gray("skipped    "),
   transformed: chalk.cyan("edited     "),
   updated: chalk.green("updated    "),
@@ -250,7 +252,7 @@ export const runMigrateCommand = async (args: string[]): Promise<void> => {
     );
   }
 
-  const migrations = pendingMigrations(from);
+  const migrations = pendingMigrations(from, to);
   const input = {
     answers: current.answers,
     files: current.files,
@@ -261,10 +263,13 @@ export const runMigrateCommand = async (args: string[]): Promise<void> => {
   };
   let plan = planMigration(input);
 
-  // Edited files merge best against what kickoff first wrote, so rebuild that
-  // with the project's own release, only when something needs it.
+  // Edited files merge best against what kickoff first wrote, and a file kickoff
+  // stopped writing goes only if it still matches that. So rebuild it with the
+  // project's own release, only when something needs it.
   if (
-    plan.outcomes.some((outcome) => outcome.result === "conflict") &&
+    plan.outcomes.some(
+      (outcome) => outcome.result === "conflict" || outcome.result === "kept",
+    ) &&
     !values.offline &&
     isVersion(recorded)
   ) {
@@ -300,7 +305,11 @@ export const runMigrateCommand = async (args: string[]): Promise<void> => {
   }
 
   log(
-    `\n${chalk.green("✔")} Applied ${plan.outcomes.filter((outcome) => outcome.result !== "skipped").length} changes and updated ${MANIFEST_FILE}. Review them with git diff.`,
+    `\n${chalk.green("✔")} Applied ${
+      plan.outcomes.filter(
+        (outcome) => outcome.result !== "skipped" && outcome.result !== "kept",
+      ).length
+    } changes and updated ${MANIFEST_FILE}. Review them with git diff.`,
   );
 
   if (plan.conflicts.length === 0 && plan.tasks.length === 0) {

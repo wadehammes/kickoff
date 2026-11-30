@@ -191,22 +191,12 @@ describe("generateProject", () => {
     );
     expect(existsSync(path.join(root, ".claude/settings.json"))).toBe(false);
     expect(
-      existsSync(path.join(root, ".cursor/hooks/block-query-hook-mocks.sh")),
+      existsSync(path.join(root, ".cursor/hooks/lint-handbook-edit.mjs")),
     ).toBe(true);
     expect(
-      existsSync(path.join(root, ".cursor/hooks/enforce-handbook-edit.sh")),
+      existsSync(path.join(root, "tools/biome/plugins/css-no-margin-top.grit")),
     ).toBe(true);
-    expect(
-      existsSync(path.join(root, "src/tests/utils/handbookEditGuard.ts")),
-    ).toBe(true);
-    expect(
-      existsSync(
-        path.join(root, "scripts/cursor-handbook-guard.runner.spec.ts"),
-      ),
-    ).toBe(true);
-    expect(
-      existsSync(path.join(root, "src/tests/utils/handbookTestRules.ts")),
-    ).toBe(true);
+    expect(existsSync(path.join(root, "src/tests/utils"))).toBe(false);
     expect(existsSync(path.join(root, "scripts/watch-release.sh"))).toBe(true);
     expect(
       existsSync(path.join(root, ".cursor/hooks/session-stop-checks.sh")),
@@ -599,105 +589,15 @@ describe("generateProject", () => {
     expect(jestUses.stdout).toBe("");
   });
 
-  it("flags vi.mock of query hooks in Vitest projects", async () => {
+  it("points the Vitest mocks at the Vitest setup file", async () => {
     const root = await runInTemp(baseAnswers({ testRunner: "vitest" }));
-    const rules = path.join(root, "handbookTestRules.mjs");
 
-    writeFileSync(
-      rules,
-      stripTypeScriptTypes(
-        readFileSync(
-          path.join(root, "src/tests/utils/handbookTestRules.ts"),
-          "utf-8",
-        ),
-      ),
-    );
-
-    const { validateFeatureTestSource } = (await import(rules)) as {
-      validateFeatureTestSource: (
-        filePath: string,
-        source: string,
-      ) => { rule: string }[];
-    };
-
-    expect(
-      validateFeatureTestSource(
-        "src/components/Thing/Thing.spec.tsx",
-        'import { useThingQuery } from "src/hooks/queries/useThing";\nvi.mock("src/hooks/queries/useThing");\nvi.mocked(useThingQuery);\n',
-      ).map((violation) => violation.rule),
-    ).toEqual(["module-mock-query-hook", "module-mocked-query-hook"]);
     expect(
       readFileSync(
         path.join(root, "src/tests/mocks/mockNextNavigation.ts"),
         "utf-8",
       ),
     ).toContain(".vitest/setupTests.ts");
-  });
-
-  it("runs hook checks through the project's test runner", async () => {
-    const root = await runInTemp(baseAnswers({ testRunner: "vitest" }));
-    const hooksDir = path.join(root, ".cursor/hooks");
-    const hooks = readdirSync(hooksDir)
-      .map((file) => readFileSync(path.join(hooksDir, file), "utf-8"))
-      .join("\n");
-
-    expect(hooks).not.toContain("exec jest");
-
-    const result = spawnSync(
-      path.join(hooksDir, "block-query-hook-mocks.sh"),
-      [],
-      {
-        cwd: root,
-        encoding: "utf-8",
-        input: JSON.stringify({
-          tool_input: {
-            content:
-              'import { describe } from "vitest";\nvi.mock("src/hooks/queries/useThing");\n',
-            file_path: path.join(root, "src/components/Thing/Thing.spec.tsx"),
-          },
-          tool_name: "Write",
-        }),
-      },
-    );
-
-    expect(result.stdout).toContain("src/hooks/queries");
-    expect(result.stdout).toContain("deny");
-  });
-
-  it("blocks mocked() wrappers on query and mutation hooks", async () => {
-    const root = await runInTemp(baseAnswers({ testRunner: "vitest" }));
-    const runHook = (content: string) =>
-      spawnSync(
-        path.join(root, ".cursor/hooks/block-query-hook-mocks.sh"),
-        [],
-        {
-          cwd: root,
-          encoding: "utf-8",
-          input: JSON.stringify({
-            tool_input: {
-              content,
-              file_path: path.join(root, "src/components/Thing/Thing.spec.tsx"),
-            },
-            tool_name: "Write",
-          }),
-        },
-      ).stdout;
-
-    expect(
-      runHook(
-        'import { useSaveThingMutation } from "src/hooks/mutations/useSaveThing";\nvi.mocked(useSaveThingMutation);\n',
-      ),
-    ).toContain("src/hooks/mutations/");
-    expect(
-      runHook(
-        "import { useThingQuery } from 'src/hooks/queries/useThing';\nvi.mocked(useThingQuery);\n",
-      ),
-    ).toContain("src/hooks/queries/");
-    expect(
-      runHook(
-        'import { render } from "src/tests/test-utils";\nvi.mocked(fetch);\n',
-      ),
-    ).toBe("");
   });
 
   it("lets Sanity's Presentation tool preview the site with click-to-edit overlays", async () => {
@@ -787,15 +687,6 @@ describe("generateProject", () => {
   it("renders Prismic slices and serves the slice simulator to the Page Builder", async () => {
     const root = await runInTemp(baseAnswers({ cms: "prismic" }));
     const read = (file: string) => readFileSync(path.join(root, file), "utf-8");
-    const barrelHook = (file: string) =>
-      spawnSync(path.join(root, ".cursor/hooks/block-barrel-files.sh"), [], {
-        cwd: root,
-        encoding: "utf-8",
-        input: JSON.stringify({
-          tool_input: { content: "", file_path: path.join(root, file) },
-          tool_name: "Write",
-        }),
-      }).stdout;
 
     expect(read("src/slices/index.ts")).toContain("export const components");
     expect(read("src/app/slice-simulator/page.tsx")).toContain(
@@ -811,8 +702,6 @@ describe("generateProject", () => {
     expect(read("next.config.ts")).toContain(
       "frame-ancestors 'self' https://*.prismic.io;",
     );
-    expect(barrelHook("src/slices/Hero/index.tsx")).toBe("");
-    expect(barrelHook("src/components/Hero/index.ts")).toContain("deny");
   });
 
   it("puts the slice simulator under [locale] with i18n", async () => {

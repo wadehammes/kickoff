@@ -1,4 +1,5 @@
 import type { ProjectAnswers } from "../types.js";
+import { getBiomePluginFiles } from "./biome.js";
 import { getCms } from "./cms/index.js";
 import { getTestRunner, usesVitest } from "./testRunner.js";
 
@@ -191,7 +192,7 @@ export const getPackageJson = (
     "test:ci": usesVitest(a)
       ? "vitest run --passWithNoTests"
       : "jest --passWithNoTests",
-    // The hooks run specs under scripts/, which test:ci leaves out.
+    // Runs one spec by name or path, like pnpm test:file Navigation.
     "test:file": usesVitest(a)
       ? "vitest run"
       : "jest --testPathIgnorePatterns=/node_modules/ --runInBand --no-cache",
@@ -282,7 +283,7 @@ export const getTsConfig = (a: ProjectAnswers): string => {
 `;
 };
 
-export const getBiomeConfig = (): string => {
+export const getBiomeConfig = (a: ProjectAnswers): string => {
   return `{
   "$schema": "./node_modules/@biomejs/biome/schema.json",
   "formatter": {
@@ -360,7 +361,8 @@ export const getBiomeConfig = (): string => {
         "noUnusedTemplateLiteral": "error",
         "useNumberNamespace": "error",
         "noInferrableTypes": "error",
-        "noUselessElse": "error"
+        "noUselessElse": "error",
+        "noEnum": "error"
       },
       "suspicious": { "noArrayIndexKey": "off" }
     },
@@ -388,7 +390,12 @@ export const getBiomeConfig = (): string => {
       "indentStyle": "space",
       "indentWidth": 2
     }
-  }
+  },
+  "plugins": [
+${getBiomePluginFiles(a)
+  .map((file) => `    "./${file.path}"`)
+  .join(",\n")}
+  ]
 }
 `;
 };
@@ -678,8 +685,7 @@ export default defineConfig({
     environment: "jsdom",
     // Specs can use describe, it, and expect without importing them.
     globals: true,
-    // scripts/ holds the edit guard spec the Cursor hook runs (a no-op otherwise).
-    include: ["src/**/*.{spec,test}.{ts,tsx}", "scripts/**/*.spec.ts"],
+    include: ["src/**/*.{spec,test}.{ts,tsx}"],
     setupFiles: ["./.vitest/setEnvVars.ts", "./.vitest/setupTests.ts"],
     testTimeout: 20000,
   },
@@ -689,6 +695,7 @@ export default defineConfig({
 
 export const getKnipConfig = (a: ProjectAnswers): string => {
   const ignore = [
+    `${getAgentDir(a)}/hooks/**`,
     "scripts/**",
     "src/app/fonts.ts",
     "src/hooks/useIsBrowser.ts",
@@ -728,10 +735,7 @@ export const getKnipConfig = (a: ProjectAnswers): string => {
   return `${JSON.stringify(
     {
       $schema: "./node_modules/knip/schema.json",
-      entry: [
-        getTestRunner(a).config,
-        "scripts/cursor-handbook-guard.runner.spec.ts",
-      ],
+      entry: [getTestRunner(a).config],
       ignoreExportsUsedInFile: true,
       ignore,
       ignoreDependencies,

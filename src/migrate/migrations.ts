@@ -1,3 +1,5 @@
+import { LINT_HANDBOOK_EDIT_HOOK } from "../templates/agents.js";
+import { BIOME_PLUGIN_DIR } from "../templates/biome.js";
 import { getAgentDir } from "../templates/config.js";
 import type { Migration } from "./types.js";
 
@@ -130,10 +132,73 @@ export const MIGRATIONS: Migration[] = [
   },
   {
     summary:
-      "/handbook-review reads diffs instead of whole files, runs knip, and reports each finding with why it matters",
-    steps: (a) => [
-      { kind: "update", path: `${getAgentDir(a)}/commands/handbook-review.md` },
-    ],
+      "/handbook-review reads diffs and runs knip; Biome plugins check the handbook rules the regex hooks used to, for people and agents alike",
+    steps: (a) => {
+      const dir = getAgentDir(a);
+      const replaced = "Biome checks this rule now";
+
+      return [
+        { kind: "update", path: `${dir}/commands/handbook-review.md` },
+        { kind: "create", path: `${BIOME_PLUGIN_DIR}/` },
+        { kind: "update", path: "biome.json" },
+        { kind: "create", path: `${dir}/hooks/${LINT_HANDBOOK_EDIT_HOOK}` },
+        { kind: "update", path: ".claude/settings.json" },
+        { kind: "update", path: ".cursor/hooks.json" },
+        { kind: "update", path: `${dir}/hooks/README.md` },
+        { kind: "update", path: ".cursor/hooks/_stop_checks.sh" },
+        { kind: "update", path: ".cursor/hooks/session-stop-checks.sh" },
+        { kind: "update", path: "knip.json" },
+        { kind: "update", path: "vitest.config.ts" },
+        { kind: "update", path: "README.md" },
+        ...[
+          "agent-workflow",
+          "conventions",
+          "factories",
+          "glossary",
+          "non-negotiables",
+          "platform",
+          "react",
+          "testing",
+        ].map((page) => ({
+          kind: "update" as const,
+          path: `docs/handbook/${page}.md`,
+        })),
+        ...[
+          "block-barrel-files.sh",
+          "block-custom-media.sh",
+          "block-margin-top.sh",
+          "block-placeholder-names.sh",
+          "block-toplevel-media.sh",
+          "enforce-factory-location.sh",
+          ...(a.agentTooling === "cursor"
+            ? [
+                "block-query-hook-mocks.sh",
+                "enforce-handbook-edit.sh",
+                "handbook-test-drift-check.sh",
+              ]
+            : []),
+        ].map((script) => ({
+          kind: "remove" as const,
+          path: `${dir}/hooks/${script}`,
+          why: replaced,
+        })),
+        ...[
+          "src/tests/utils/handbookEditGuard.ts",
+          "src/tests/utils/handbookEditGuard.spec.ts",
+          "src/tests/utils/handbookTestRules.ts",
+          "src/tests/utils/handbookTestRules.spec.ts",
+          "scripts/cursor-handbook-guard.runner.spec.ts",
+        ].map((file) => ({
+          kind: "remove" as const,
+          path: file,
+          why: `${replaced}, through the plugins in ${BIOME_PLUGIN_DIR}/`,
+        })),
+        {
+          describe: `Run \`pnpm lint\`. The plugins in \`${BIOME_PLUGIN_DIR}/\` report handbook rules as errors, so code written before this upgrade may break some. Fix each one; its message links to the handbook section.`,
+          kind: "task",
+        },
+      ];
+    },
     version: "1.6.0",
   },
 ];

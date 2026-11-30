@@ -52,7 +52,7 @@ ${
 | **PO (page object)** | \`*.po.tsx\` — render helpers and mocks; specs query via PO, not inline \`screen\` in PO. |
 | **\`rh<Name>\`** | Root \`data-testid\` on components (e.g. \`rhNavigation\`). |
 | **Factory** | \`src/tests/factories/*.factory.ts\` — \`BaseFactory\` + Faker; see [factories.md](factories.md). |
-| **Handbook test rules** | \`src/tests/utils/handbookTestRules.ts\` — no query/mutation hook specs; mock \`api.*\`. |
+| **Handbook rules** | Biome plugins in \`tools/biome/plugins/\`, one per rule a pattern can match. Each message links to its handbook section. |
 
 ## Ops
 
@@ -189,15 +189,16 @@ export const getHandbookAgentWorkflow = (a: ProjectAnswers): string => {
 
 - Sync handbook when \`src/\` changed without \`docs/handbook/*.md\`
 - Run **\`pnpm lint:all\`** after substantive edits (deduped per conversation)
-- Run **\`handbookTestRules.spec.ts\`** when feature test files changed
 - Nudge root README when user-facing setup or stack changed
 
 Dedupe state: **\`.cursor/hooks-state/\`** (gitignored); fingerprint includes **file contents** so in-place fixes re-run lint and test nags. See [**.cursor/hooks/README.md**](../../.cursor/hooks/README.md).
 
-**preToolUse:** **\`enforce-handbook-edit.sh\`** runs \`scripts/cursor-handbook-guard.runner.spec.ts\` through \`pnpm test:file\` and blocks only **new** violations (\`newHandbookViolations\` in \`handbookEditGuard.ts\` + \`handbookTestRules.ts\`). Rule \`nested-describe\` ignores multiline \`import { … }\` binding lines.`
+**preToolUse / postToolUse:** **\`lint-handbook-edit.mjs\`** runs Biome on the file before and after each edit and reports only rules the edit **newly** broke, so editing an older file that already breaks one still works.`
       : `## Claude stop / drift
 
-Claude uses **\`handbook-drift-check\`** on stop when code changes without handbook updates.${a.includeClaudePipeline ? " The **`quality-gate.sh`** Stop hook also runs `tsc:ci`, `lint:ci`, `lint:css`, `test:ci`, and `knip:ci` and blocks finishing until they pass (see [releases.md](releases.md))." : ""} Same finish discipline: [llms.md](llms.md), **\`pnpm handbook:check\`**.`;
+Claude uses **\`handbook-drift-check\`** on stop when code changes without handbook updates.${a.includeClaudePipeline ? " The **`quality-gate.sh`** Stop hook also runs `tsc:ci`, `lint:ci`, `lint:css`, `test:ci`, and `knip:ci` and blocks finishing until they pass (see [releases.md](releases.md))." : ""} Same finish discipline: [llms.md](llms.md), **\`pnpm handbook:check\`**.
+
+**PreToolUse / PostToolUse:** **\`lint-handbook-edit.mjs\`** runs Biome on the file before and after each edit and reports only rules the edit **newly** broke, so editing an older file that already breaks one still works.`;
 
   return `# Agent workflow
 
@@ -383,9 +384,9 @@ Use [\`KeysMatch\`](../../src/types/KeysMatch.ts) on closed types so new fields 
 
 ## Related rules
 
-- Factories never live next to components — [testing.md](testing.md), Cursor **\`enforce-factory-location\`** hook.
+- Factories never live next to components — [testing.md](testing.md), Biome **\`js-factory-location\`** plugin.
 - Hook specs: flat single **\`describe\`** — [testing.md](testing.md).
-- Enforcement: [agent-workflow.md](agent-workflow.md), \`handbookEditGuard.ts\`.
+- Enforcement: [agent-workflow.md](agent-workflow.md), \`tools/biome/plugins/\`.
 `;
 };
 

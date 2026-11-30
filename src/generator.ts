@@ -44,6 +44,7 @@ import {
   getBaseFactory,
   getBasePageObject,
   getBiomeConfig,
+  getBiomePluginFiles,
   getBrandMd,
   getBrowserslistrc,
   getButtonComponent,
@@ -63,7 +64,6 @@ import {
   getCommonInterfaces,
   getConstants,
   getCopyGlobal,
-  getCursorHandbookGuardRunnerSpec,
   getCursorHookScriptNames,
   getCursorHooksJson,
   getCursorHooksLib,
@@ -111,8 +111,6 @@ import {
   getHandbookDecisions,
   getHandbookDistribution,
   getHandbookDriftCheckMjs,
-  getHandbookEditGuard,
-  getHandbookEditGuardSpec,
   getHandbookEnv,
   getHandbookFactories,
   getHandbookGlossary,
@@ -130,8 +128,6 @@ import {
   getHandbookSourceLayout,
   getHandbookSyncCheckSh,
   getHandbookTesting,
-  getHandbookTestRules,
-  getHandbookTestRulesSpec,
   getI18nCopyGlobal,
   getI18nProxyTs,
   getI18nRequest,
@@ -145,6 +141,7 @@ import {
   getLabelerYml,
   getLanguageSwitcherComponent,
   getLanguageSwitcherCSS,
+  getLintHandbookEditMjs,
   getLocaleLayout,
   getLocalePage,
   getLocaleSlugPage,
@@ -214,6 +211,7 @@ import {
   getVitestSetupTests,
   getWatchReleaseSh,
   getWorkingWithClaudeGuide,
+  LINT_HANDBOOK_EDIT_HOOK,
   QUALITY_GATE_HOOK_SCRIPT_NAME,
   toVitest,
   usesVitest,
@@ -467,7 +465,10 @@ const writeProject = async (
   // ── Root config files ──────────────────────────────────────────────────────
   await write("package.json", getPackageJson(a, versions));
   await write("tsconfig.json", getTsConfig(a));
-  await write("biome.json", getBiomeConfig());
+  await write("biome.json", getBiomeConfig(a));
+  for (const plugin of getBiomePluginFiles(a)) {
+    await write(plugin.path, plugin.content);
+  }
   await write("stylelint.config.mjs", getStylelintConfig());
   await write("postcss.config.json", getPostcssConfig());
   // Detect running Node and pnpm versions to write into .tool-versions
@@ -513,6 +514,11 @@ const writeProject = async (
     await write(".cursor/hooks/_stop_checks.sh", getStopChecksSh(), {
       executable: true,
     });
+    await write(
+      `.cursor/hooks/${LINT_HANDBOOK_EDIT_HOOK}`,
+      getLintHandbookEditMjs("cursor"),
+      { executable: true },
+    );
     for (const scriptName of getCursorHookScriptNames(a)) {
       await write(
         `.cursor/hooks/${scriptName}`,
@@ -537,6 +543,11 @@ const writeProject = async (
     await write(
       ".claude/hooks/handbook-drift-check.mjs",
       getHandbookDriftCheckMjs(cms),
+      { executable: true },
+    );
+    await write(
+      `.claude/hooks/${LINT_HANDBOOK_EDIT_HOOK}`,
+      getLintHandbookEditMjs("claude"),
       { executable: true },
     );
     for (const scriptName of getClaudeHookScriptNames(a)) {
@@ -647,10 +658,6 @@ const writeProject = async (
     );
   }
   await write("scripts/handbook-sync-check.sh", getHandbookSyncCheckSh(a));
-  await write(
-    "scripts/cursor-handbook-guard.runner.spec.ts",
-    getCursorHandbookGuardRunnerSpec(),
-  );
   await write("scripts/lib/preview-local.ts", getPreviewLocal());
   await write("scripts/dev-with-preview.ts", getDevWithPreview(a));
 
@@ -804,16 +811,6 @@ const writeProject = async (
   await write("src/tests/mocks/mockNextNavigation.ts", getMockNextNavigation());
   await write("src/tests/mocks/svgMock.tsx", getSvgMock());
   await write("src/tests/mocks/appToast.mock.ts", getAppToastMock());
-  await write("src/tests/utils/handbookTestRules.ts", getHandbookTestRules());
-  await write(
-    "src/tests/utils/handbookTestRules.spec.ts",
-    getHandbookTestRulesSpec(),
-  );
-  await write("src/tests/utils/handbookEditGuard.ts", getHandbookEditGuard());
-  await write(
-    "src/tests/utils/handbookEditGuard.spec.ts",
-    getHandbookEditGuardSpec(),
-  );
 
   // ── src/tests/factories/ ───────────────────────────────────────────────────
   await write("src/tests/factories/BaseFactory.ts", getBaseFactory());

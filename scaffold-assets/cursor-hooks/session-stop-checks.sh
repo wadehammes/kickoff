@@ -34,9 +34,6 @@ fi
 lint_out="$(stop_section_lint_all "$changed" "$fp" || true)"
 [ -n "$lint_out" ] && sections+=("$lint_out")
 
-handbook_test_out="$(stop_section_handbook_test_rules "$changed" "$fp" || true)"
-[ -n "$handbook_test_out" ] && sections+=("$handbook_test_out")
-
 if [ "${#sections[@]}" -eq 0 ]; then
   exit 0
 fi

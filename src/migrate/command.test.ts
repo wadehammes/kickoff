@@ -295,7 +295,7 @@ describe("kickoff migrate command", () => {
   });
 
   it("finishes without an agent when nothing conflicts", async () => {
-    vi.mocked(getKickoffVersion).mockReturnValue("1.6.0");
+    vi.mocked(getKickoffVersion).mockReturnValue("1.5.2");
     project({ version: "1.5.1" });
     write(".gitignore", ".cursor/*\n!.cursor/hooks/\n");
     git("add", "-A");

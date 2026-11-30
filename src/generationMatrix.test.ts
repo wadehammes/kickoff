@@ -11,7 +11,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { findBrokenLinks } from "../scaffold-assets/claude-hooks/handbook-drift-check.mjs";
+import {
+  findBrokenLinks,
+  headingSlugs,
+} from "../scaffold-assets/claude-hooks/handbook-drift-check.mjs";
 import { generateProject } from "./generator.js";
 import { importSortKey, importSource } from "./templates/imports.js";
 import { CMS_IDS, type Cms, type ProjectAnswers } from "./types.js";
@@ -741,6 +744,26 @@ const findBrokenDocLinks = (root: string): string[] =>
     (problem: string) => problem.replaceAll(`${root}/`, ""),
   );
 
+// Each Biome plugin message ends with the handbook section that states its rule.
+const findBrokenPluginLinks = (root: string): string[] =>
+  listFiles(path.join(root, "tools/biome/plugins")).flatMap((plugin) => {
+    const [, page, anchor] =
+      readFileSync(plugin, "utf-8").match(
+        /See (docs\/handbook\/[\w-]+\.md)(?:#([\w-]+))?\./,
+      ) ?? [];
+    const name = path.basename(plugin);
+
+    if (!page) {
+      return [`${name}: message has no handbook link`];
+    }
+    if (!existsSync(path.join(root, page))) {
+      return [`${name}: ${page} does not exist`];
+    }
+    return anchor && !headingSlugs(path.join(root, page)).has(anchor)
+      ? [`${name}: ${page}#${anchor} has no such heading`]
+      : [];
+  });
+
 let matrixRoot: string;
 let previousCwd: string;
 
@@ -858,6 +881,10 @@ describe("generation matrix", () => {
     expect(
       findComponentsMissingTestIds(root).join("\n"),
       "components need a root data-testid",
+    ).toBe("");
+    expect(
+      findBrokenPluginLinks(root).join("\n"),
+      "Biome plugin messages link to handbook sections",
     ).toBe("");
     expect(findBrokenDocLinks(root).join("\n"), "broken markdown links").toBe(
       "",
