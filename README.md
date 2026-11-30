@@ -33,7 +33,7 @@ The app is only half of it. kickoff also writes down how the project is built, s
 
 kickoff has opinions, and plenty of them. It picks the stack (Next.js App Router, CSS Modules, Biome, pnpm), the packages, and the house rules for how code gets written. Agents do their best work when the rules are written down and nobody has to guess, so kickoff makes the calls up front.
 
-None of it is locked in. Everything kickoff writes is plain code in your repo, and the project never depends on kickoff. Don't like a rule? Change its handbook page and the hook that enforces it, or delete the hook. Add your own packages, hooks, reviewers, and skills alongside kickoff's. Your changes survive [upgrades](docs/kickoff-migrate.md), too. And if you'd rather the opinions were yours from day one, fork it. Every template lives in [`src/templates/`](src/templates/).
+None of it is locked in. Everything kickoff writes is plain code in your repo, and the project never depends on kickoff. Don't like a rule? Change its handbook page and the hook that enforces it, or delete the hook. Add your own packages, hooks, reviewers, and skills alongside kickoff's. Your changes survive [upgrades](docs/kickoff-migrate.md), too. And if you'd rather the opinions were yours from day one, fork it. Every template lives in [`src/templates/`](src/templates/). Think an opinion is wrong, or missing one? [Open a PR](CONTRIBUTING.md) and make the case.
 
 ## Quick start
 
@@ -95,7 +95,7 @@ The [full tour](docs/built-for-agents.md) has the details. Want Claude to ship c
 - [The hands-off Claude pipeline](docs/claude-pipeline.md): from request to production with no one reviewing routine PRs
 - [Working in a generated project](docs/generated-project.md): first steps, setting up the site, and everyday commands
 - [kickoff handbook](docs/kickoff-handbook.md) and [kickoff migrate](docs/kickoff-migrate.md): the other two commands
-- [Developing kickoff](docs/contributing.md): how this repo is built and tested
+- [Contributing](CONTRIBUTING.md): proposing a change, opening a pull request, and how this repo is built and tested
 
 ## License
 
