@@ -126,6 +126,14 @@ export const MIGRATIONS: Migration[] = [
         path: ".gitignore",
       },
     ],
+    version: "1.5.2",
+  },
+  {
+    summary:
+      "/handbook-review reads diffs instead of whole files, runs knip, and reports each finding with why it matters",
+    steps: (a) => [
+      { kind: "update", path: `${getAgentDir(a)}/commands/handbook-review.md` },
+    ],
     version: "1.6.0",
   },
 ];
