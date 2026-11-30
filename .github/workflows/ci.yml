@@ -49,10 +49,14 @@ jobs:
       - name: Check the npm package installs and runs
         run: pnpm verify:package
 
-  scaffold-e2e:
-    name: Scaffold E2E
+  scaffold-e2e-shard:
+    name: Scaffold E2E (${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - name: Checkout code
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -84,3 +88,15 @@ jobs:
         run: pnpm test:scaffold-e2e
         env:
           SCAFFOLD_E2E_PLAYWRIGHT: "1"
+          SCAFFOLD_E2E_SHARD: ${{ matrix.shard }}/2
+
+  # The ruleset requires a check named "Scaffold E2E", so this one stands for
+  # the shards and passes only when every shard did.
+  scaffold-e2e:
+    name: Scaffold E2E
+    needs: scaffold-e2e-shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check every shard passed
+        run: test "${{ needs.scaffold-e2e-shard.result }}" = "success"

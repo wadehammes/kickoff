@@ -45,6 +45,10 @@ const SERVER_PORT = 3999;
 const SERVER_BASE_URL = `http://localhost:${SERVER_PORT}`;
 const SERVER_START_TIMEOUT_MS = 60_000;
 const RUN_PLAYWRIGHT = process.env.SCAFFOLD_E2E_PLAYWRIGHT === "1";
+// "2/3" runs the second of three shards, so CI can split fixtures across jobs.
+const [SHARD, SHARDS] = (process.env.SCAFFOLD_E2E_SHARD ?? "1/1")
+  .split("/")
+  .map(Number) as [number, number];
 const ONLY_FIXTURES = (process.env.SCAFFOLD_E2E_ONLY ?? "")
   .split(",")
   .map((name) => name.trim())
@@ -100,15 +104,44 @@ const writeMinimalEnvLocal = (root: string, answers: ProjectAnswers): void => {
   );
 };
 
-const runInProject = (
-  root: string,
-  script: (typeof SCAFFOLD_CHECKS)[number],
-) => {
-  execSync(`pnpm ${script}`, {
-    cwd: root,
-    env: process.env,
-    stdio: "inherit",
-  });
+// The checks don't depend on each other, so they run at the same time. Each
+// one's output is held back and printed only if it fails.
+const runChecks = async (root: string): Promise<void> => {
+  const run = (script: (typeof SCAFFOLD_CHECKS)[number]) =>
+    new Promise<{ script: string; ok: boolean; output: string; ms: number }>(
+      (resolve) => {
+        const started = Date.now();
+        const child = spawn("pnpm", [script], { cwd: root, env: process.env });
+        let output = "";
+        child.stdout.on("data", (chunk) => {
+          output += chunk;
+        });
+        child.stderr.on("data", (chunk) => {
+          output += chunk;
+        });
+        child.on("close", (code) =>
+          resolve({ ms: Date.now() - started, ok: code === 0, output, script }),
+        );
+      },
+    );
+
+  const results = await Promise.all(SCAFFOLD_CHECKS.map(run));
+
+  for (const result of results) {
+    console.log(
+      `  pnpm ${result.script} ${result.ok ? "✓" : "✖"} (${(result.ms / 1000).toFixed(1)}s)`,
+    );
+  }
+
+  const failed = results.filter((result) => !result.ok);
+  for (const result of failed) {
+    console.log(`\n--- pnpm ${result.script} ---\n${result.output}`);
+  }
+  if (failed.length > 0) {
+    throw new Error(
+      `failed: ${failed.map((result) => `pnpm ${result.script}`).join(", ")}`,
+    );
+  }
 };
 
 const startServer = (root: string): ChildProcess =>
@@ -483,10 +516,7 @@ const verifyFixture = async (
       );
     }
 
-    for (const check of SCAFFOLD_CHECKS) {
-      console.log(`  pnpm ${check}`);
-      runInProject(tmpRoot, check);
-    }
+    await runChecks(tmpRoot);
 
     verifyHandbookTooling(tmpRoot, answers);
 
@@ -506,6 +536,13 @@ const verifyFixture = async (
 };
 
 const main = async () => {
+  if (!(SHARDS >= 1 && SHARD >= 1 && SHARD <= SHARDS)) {
+    console.error(
+      `SCAFFOLD_E2E_SHARD must look like 1/2, got ${process.env.SCAFFOLD_E2E_SHARD}`,
+    );
+    process.exit(1);
+  }
+
   if (!existsSync(fixturesDir)) {
     console.error(`Missing fixtures directory: ${fixturesDir}`);
     process.exit(1);
@@ -519,6 +556,7 @@ const main = async () => {
         ONLY_FIXTURES.includes(name.replace(/\.json$/, "")),
     )
     .sort()
+    .filter((_, index) => index % SHARDS === SHARD - 1)
     .map((name) => path.join(fixturesDir, name));
 
   if (fixtures.length === 0) {
@@ -529,7 +567,9 @@ const main = async () => {
   const prevCwd = process.cwd();
 
   try {
-    verifyHandbookCommand();
+    if (SHARD === 1) {
+      verifyHandbookCommand();
+    }
 
     const versions = await resolveVersions();
 

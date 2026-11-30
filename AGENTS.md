@@ -147,6 +147,7 @@ pnpm test:scaffold-e2e  # generate fixture projects, run their CI scripts, build
 SCAFFOLD_E2E_PLAYWRIGHT=1 pnpm test:scaffold-e2e  # also run generated Playwright suites
 SCAFFOLD_E2E_ONLY=claude-static pnpm test:scaffold-e2e  # run only the named fixtures
 SCAFFOLD_E2E_REFRESH=0 pnpm test:scaffold-e2e  # use the tested package versions instead of refreshing from npm
+SCAFFOLD_E2E_SHARD=1/2 pnpm test:scaffold-e2e  # run every second fixture, as one of CI's parallel jobs does
 node dist/index.js      # run the CLI (interactive; or --answers / --dry-run / --help)
 node dist/index.js handbook --dry-run   # scan the current repo and print the handbook build prompt
 ```
