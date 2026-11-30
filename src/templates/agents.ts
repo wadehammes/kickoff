@@ -1157,7 +1157,8 @@ export const getHandbookReviewCommand = (a: ProjectAnswers): string => {
     ? "- Copy: user-facing text in `src/copy/` with no Spanish (`es`) entry, or a page with hard-coded strings instead of copy ([`docs/handbook/languages.md`](../../docs/handbook/languages.md)).\n"
     : "";
 
-  const reviewerHandOff = getReviewers(a)
+  const reviewers = getReviewers(a);
+  const reviewerHandOff = reviewers
     .map((reviewer) => `\`${reviewer.name}\` for ${reviewer.handOff}`)
     .join(", ");
 
@@ -1192,20 +1193,22 @@ Skip deleted files, lockfiles, snapshots${skipGenerated}, and \`${dir}/\` edits 
 
 ## 2. Read the matching chapters
 
-Route every changed file through [\`docs/handbook/llms.md\`](../../docs/handbook/llms.md) before reading any code, and read every chapter it points to in full. Also read:
+Route every changed file through [\`docs/handbook/llms.md\`](../../docs/handbook/llms.md) before reading any code, and read every chapter it points to in full, once. Also read:
 
-- [\`docs/handbook/non-negotiables.md\`](../../docs/handbook/non-negotiables.md), always. Most findings come from these rules
-- The page that matches each kind of change: [\`conventions.md\`](../../docs/handbook/conventions.md) for TypeScript, [\`react.md\`](../../docs/handbook/react.md) for components, [\`css.md\`](../../docs/handbook/css.md) for styles, [\`testing.md\`](../../docs/handbook/testing.md) for specs and page objects
+- [\`docs/handbook/non-negotiables.md\`](../../docs/handbook/non-negotiables.md), always. Report a broken non-negotiable before anything else.
+- [\`docs/handbook/testing.md#write-the-test-first\`](../../docs/handbook/testing.md#write-the-test-first), always
 - [\`docs/handbook/decisions.md#feature-playbooks-touch-order\`](../../docs/handbook/decisions.md#feature-playbooks-touch-order), when the branch adds a component, API route, hook, or factory
-- The hooks table in \`${dir}/hooks/README.md\`. Code written outside an agent session never went through those hooks, so check the same rules: added comments, \`margin-top\`, top-level \`@media\`, barrel files, factories outside \`src/tests/factories/\`, and component folders not made with \`pnpm scaffold\`.
+- The hooks table in \`${dir}/hooks/README.md\`. Code a person wrote never went through them, so check the same rules: added comments, \`margin-top\`, top-level \`@media\`, barrel files, factories outside \`src/tests/factories/\`, and component folders not made with \`pnpm scaffold\`.
 
-Read the whole changed file, not just the hunk, so you can tell new code from code that was already there.
+Leave a chapter to a step 3 reviewer when only that reviewer's files route to it.
+
+Read each change with \`git diff -U20 <merge base> -- <file>\`. Open the whole file only when the diff isn't enough.
 
 ## 3. Run the linters
 
-Run \`pnpm exec biome check <changed files>\`. If the branch changes CSS, also run \`pnpm lint:css\`. Don't pass \`--write\` or \`--fix\`. Report failures in their own group instead of repeating them as findings, and spend the review on what the linters can't catch. When the diff is small, also run \`pnpm handbook:check\` and say whether it fails.
+Run \`pnpm exec biome check <changed files>\`. If the branch changes CSS, also run \`pnpm lint:css\`. Run \`pnpm knip\` too, and report only unused files and exports that are in changed files or that this branch left unused. Don't pass \`--write\` or \`--fix\` to any of them; knip's \`--fix\` deletes files. Report failures in their own group, not as findings. On a small diff, also run \`pnpm handbook:check\`.
 
-Hand the changes to the read-only reviewers in \`${dir}/agents/\` that match them, in parallel: ${reviewerHandOff}. Pass each one the changed files it covers, add its findings to your report, and don't repeat them as your own.
+Hand the changes to the read-only reviewers in \`${dir}/agents/\` that match them, in parallel: ${reviewerHandOff}. Pass each one the changed files it covers. Add their findings under each file, and don't check those files again for the same rules.
 
 ## 4. Check the changed lines
 
@@ -1214,21 +1217,27 @@ Check each added or changed line against the chapters you read. Look for:
 - Every row in non-negotiables.md, and any other rule a chapter states outright.
 - Tests: a behavior change or bug fix with no spec change, a new module with no spec, test data built by hand instead of with a factory, and specs that query or mock differently from [\`docs/handbook/testing.md\`](../../docs/handbook/testing.md).
 - Patterns that work but don't match how the handbook builds the same thing, like a new helper where a chapter names an existing one, or a raw \`fetch\` where \`api.*\` fits.
-${i18nCheck}- Docs: \`src/\` behavior or conventions changed but \`docs/handbook/\` did not. Report it as a process finding, not a line violation.
+${i18nCheck}- Docs: \`src/\` behavior or conventions changed but \`docs/handbook/\` did not.
 
 Report only problems on changed lines. If changed code copies an older pattern from the surrounding file, report it once and say the file already uses it. Don't flag something the handbook doesn't cover as a violation.
 
 ## 5. Report
 
-Group findings by file. For each one, give:
+The report is read in a terminal, so use headings and bullets, never tables. Start with \`## Fix first\` for wrong behavior and missing tests, then a \`###\` heading per file with the path shortened from the left (\`src/…/Navigation.tsx\`). One bullet per finding, most serious first:
 
-- \`path:line\` and the code
-- the rule, as a link to the chapter and section, like \`docs/handbook/testing.md#test-ids\`
-- the fix, as a short code snippet when it helps
+\`\`\`markdown
+- **\`:51\`** \`className={isOpen ? styles.open : styles.closed}\`
+  Why: what goes wrong if this stays, in one sentence.
+  Rule: [react.md → Components](docs/handbook/react.md#components)
+  Fix: \`classNames(styles.menu, { [styles.open]: isOpen })\`
+\`\`\`
 
-Put the most important findings first: wrong behavior and missing tests, then rule violations, then pattern mismatches, then handbook sync. End with:
+Leave out Fix when there's no single fix. Mark a reviewer's finding with its name, like **\`:12\`** *(${reviewers[0].name})*. Keep the why on every finding; when a file has many findings of one kind, group them in one bullet.
 
-- **Linters:** what Biome, Stylelint, and \`handbook:check\` reported, or that they passed.
+End with:
+
+- **Linters:** what Biome, Stylelint, knip, and \`handbook:check\` reported, or that they passed.
+- **Reviewers:** each reviewer you ran and its verdict.
 - **Clean files:** changed files with nothing to report, so the reader knows they were checked.
 - **Handbook gaps:** code that follows a pattern the handbook doesn't cover or contradicts. Name the chapter and section you'd update and what you'd write, then ask the engineer. Don't edit the handbook.
 

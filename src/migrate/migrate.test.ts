@@ -111,8 +111,9 @@ describe("versions", () => {
     const versions = (from: string) =>
       pendingMigrations(from).map((migration) => migration.version);
 
-    expect(versions("1.4.0")).toEqual(["1.5.0", "1.5.1", "1.6.0"]);
-    expect(versions("1.5.0")).toEqual(["1.5.1", "1.6.0"]);
+    expect(versions("1.4.0")).toEqual(["1.5.0", "1.5.1", "1.5.2", "1.6.0"]);
+    expect(versions("1.5.0")).toEqual(["1.5.1", "1.5.2", "1.6.0"]);
+    expect(versions("1.5.2")).toEqual(["1.6.0"]);
     expect(versions("1.6.0")).toEqual([]);
   });
 
