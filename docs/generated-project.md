@@ -39,6 +39,7 @@ Claude pipeline projects work differently; see [the pipeline page](claude-pipeli
 | `pnpm lint:all` | Biome on changed files, Stylelint, typecheck, and knip |
 | `pnpm test:ci` | Unit tests (Jest or Vitest) |
 | `pnpm test:file <path>` | Run the specs that match a path or name |
+| `pnpm test:biome-plugins` | Check each Biome handbook plugin against code it must flag and allow |
 | `pnpm scaffold MyComponent` | Create a component with its CSS module, interfaces, spec, page object, and test factory |
 | `pnpm handbook:check` | Fail if code changed without a matching handbook update |
 | `pnpm next:upgrade` | Upgrade Next.js and React to the latest minor with the official codemod |
