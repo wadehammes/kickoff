@@ -1,30 +1,20 @@
-import { spawnSync } from "node:child_process";
-import { accessSync, constants, existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import chalk from "chalk";
-import prompts from "prompts";
+import {
+  chooseAgent,
+  HARNESSES,
+  harnessFor,
+  NO_AGENT,
+  runAgent,
+} from "../agentHarness.js";
 import { generateHandbook } from "../generator.js";
 import { readAnswersFile } from "../validateAnswers.js";
 import { detectCodebase, looksLikeCodebase } from "./detect.js";
 import { getHandbookBuildPrompt } from "./prompt.js";
-
-type Harness = {
-  bin: string;
-  flags?: string[];
-  label: string;
-};
-
-const HARNESSES: Record<string, Harness> = {
-  claude: { bin: "claude", label: "Claude Code" },
-  codex: { bin: "codex", label: "Codex CLI" },
-  cursor: { bin: "cursor-agent", label: "Cursor CLI" },
-  gemini: { bin: "gemini", flags: ["-i"], label: "Gemini CLI" },
-};
-
-const NO_AGENT = "none";
 
 const KICKOFF_HANDBOOK_DIR = "docs/handbook";
 
@@ -48,52 +38,6 @@ Options:
   --verbose          Log each file as it is written (--answers only)
   -h, --help         Show this help
 `);
-};
-
-const isInstalled = (bin: string): boolean =>
-  (process.env.PATH ?? "").split(path.delimiter).some((dir) => {
-    try {
-      accessSync(path.join(dir, bin), constants.X_OK);
-      return true;
-    } catch {
-      return false;
-    }
-  });
-
-const harnessFor = (name: string): Harness =>
-  HARNESSES[name] ?? { bin: name, label: name };
-
-const chooseAgent = async (requested: string | undefined): Promise<string> => {
-  if (requested) {
-    return requested;
-  }
-
-  if (!process.stdin.isTTY || !process.stdout.isTTY) {
-    return NO_AGENT;
-  }
-
-  const installed = Object.entries(HARNESSES).filter(([, harness]) =>
-    isInstalled(harness.bin),
-  );
-  const { agent } = await prompts({
-    choices: [
-      ...installed.map(([name, harness]) => ({
-        title: harness.label,
-        value: name,
-      })),
-      { title: "Print the prompt (use any other agent)", value: NO_AGENT },
-    ],
-    message: "Which agent should study the code and write the handbook?",
-    name: "agent",
-    type: "select",
-  });
-
-  if (agent === undefined) {
-    log(chalk.yellow("\n⚠  Cancelled."));
-    process.exit(0);
-  }
-
-  return agent as string;
 };
 
 type KickoffHandbookOptions = {
@@ -270,7 +214,10 @@ export const runHandbookCommand = async (args: string[]): Promise<void> => {
     return;
   }
 
-  const agent = await chooseAgent(values.agent);
+  const agent = await chooseAgent(
+    values.agent,
+    "Which agent should study the code and write the handbook?",
+  );
 
   if (agent === NO_AGENT) {
     console.log(prompt);
@@ -288,24 +235,5 @@ export const runHandbookCommand = async (args: string[]): Promise<void> => {
     `${chalk.cyan("→")} Starting ${chalk.bold(harness.label)} in ${root}. It will study the code and write ${chalk.bold(`${handbookDir}/`)}.\n`,
   );
 
-  const result = spawnSync(harness.bin, [...(harness.flags ?? []), prompt], {
-    cwd: root,
-    stdio: "inherit",
-  });
-
-  if (result.error) {
-    log(
-      chalk.red(`✖ Could not start ${harness.bin}:`),
-      result.error.message,
-      `\n  Install it, or run with --agent ${NO_AGENT} to print the prompt.`,
-    );
-    process.exit(1);
-  }
-
-  if (result.signal) {
-    log(chalk.red(`✖ ${harness.bin} stopped (${result.signal}).`));
-    process.exit(1);
-  }
-
-  process.exit(result.status ?? 1);
+  runAgent(agent, prompt, root);
 };

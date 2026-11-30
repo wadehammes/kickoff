@@ -8,18 +8,30 @@ kickoff is a command-line tool that generates Next.js and TypeScript projects, w
 
 ```
 src/
-├── index.ts              ← CLI entry (argv, prompts or --answers → generateProject)
+├── index.ts              ← CLI entry (argv, prompts or --answers → generateProject; routes `handbook` and `migrate`)
 ├── types.ts              ← ProjectAnswers interface
 ├── validateAnswers.ts    ← Strict JSON validation for --answers (optional profile keys get defaults)
 ├── recommendations.ts    ← Project types, the add-on checklist, and which add-ons each type pre-selects
 ├── versions/
 │   └── refreshVersions.ts ← Picks the newest npm version in range that is 7+ days old; used before generating
-├── generator.ts          ← Orchestrates all write() calls; getScaffoldRoot, dry-run / verbose
+├── generator.ts          ← Orchestrates all write() calls; getScaffoldRoot, dry-run / verbose; renderProject renders in memory
+├── manifest.ts           ← .kickoff.json: kickoff version, answers, and a hash of each file kickoff wrote
+├── agentHarness.ts       ← Picks and starts an AI agent CLI with a prompt (handbook and migrate)
 ├── verifyScaffoldE2e.ts  ← E2E: generate fixture projects and run their CI scripts
 ├── handbook/
 │   ├── command.ts        ← `kickoff handbook`: args, agent choice, --answers handbook-only mode
 │   ├── detect.ts         ← Scans an existing repo (stack, scripts, docs, existing handbooks)
 │   └── prompt.ts         ← Harness-neutral prompt that has an agent study the code and write the handbook
+├── migrate/
+│   ├── command.ts        ← `kickoff migrate`: args, clean-tree check, answers (from .kickoff.json, or detected and confirmed), agent hand-off
+│   ├── migrations.ts     ← MIGRATIONS: what each release changed in files kickoff already wrote
+│   ├── types.ts          ← MigrationStep (create, update, move, transform, task) and Migration
+│   ├── apply.ts          ← planMigration / applyMigration: runs the steps, hash checks, conflict markers, updated manifest
+│   ├── markers.ts        ← Two-way conflict markers, for when there's no merge base
+│   ├── merge.ts          ← Three-way merge with git merge-file (project, original, kickoff's new copy)
+│   ├── base.ts           ← Rebuilds what the project's kickoff release wrote, from its npm tarball, as the merge base
+│   ├── detect.ts         ← Works out a project's answers from its files, for projects without .kickoff.json
+│   └── prompt.ts         ← The prompt that has an agent resolve conflicts and finish the migration
 └── templates/
     ├── index.ts          ← Barrel re-export
     ├── agents.ts         ← .cursor/ and .claude/ hooks, rules, commands, READMEs for generated projects
@@ -50,6 +62,7 @@ src/
     ├── types.ts          ← KeysMatch, PropsWithChildrenOnly
     └── utils.ts          ← array/string/url/environment/contentful/style/factory helpers, constants, interfaces
 
+docs/                      ← kickoff's own user docs (options, agents, pipeline, commands, contributing); the README links here
 fixtures/scaffold-e2e/     ← Answer JSON for scaffold E2E (cursor-static, cursor-selfhost-i18n, cursor-vitest, claude-static, claude-pipeline, claude-pipeline-i18n, cursor-contentful-all, cursor-prismic, claude-sanity, claude-prismic)
 .cursor/                   ← Cursor hooks for this repo (see .cursor/hooks/README.md)
 ```
@@ -66,8 +79,8 @@ What that looks like in practice:
 - Change the factory pattern: update `getHandbookConventions` and `getHandbookComponents`.
 - Add a feature file to the scaffold: update the matching handbook chapter and `getHandbookArchitecture`.
 - Change an import path (say, `src/utils/helpers` to `src/utils/environment.helpers`): update every handbook chapter that mentions it.
-- Add a prompt or option: update the `getHandbookPlatform` scripts table, `getReadme`, and the root `README.md` (the Options table, the `--answers` example, and Working in a generated project).
-- Add or change an agent hook: update `src/templates/agents.ts`, the handbook's `platform.md`, and the root `README.md` (What you get, and Options).
+- Add a prompt or option: update the `getHandbookPlatform` scripts table, `getReadme`, `docs/options.md` (the Options table and the `--answers` example), and `docs/generated-project.md` (Commands). Add a row to the README's What you get table only for something big.
+- Add or change an agent hook: update `src/templates/agents.ts`, the handbook's `platform.md`, and `docs/built-for-agents.md`.
 - Change a rule in `getHandbookConventions` or any other chapter: update its row in `getHandbookNonNegotiables`, and check that `getHandbookLlms` still routes the files it covers.
 - Change the handbook layout (`getHandbookReadme`, `getHandbookLlms`, `getHandbookNonNegotiables`): make the same change to the structure `src/handbook/prompt.ts` asks agents to write, so existing repos and new projects get the same handbook.
 - Add anything Vercel-specific to a generated project: put it behind `usesVercel(a)` (`config.ts`). The generation matrix fails if a `hosting: "other"` project mentions Vercel, refresh-content, or the deploy components.
@@ -79,8 +92,9 @@ What that looks like in practice:
 - Change how components are built (`components.md`, `react.md`, `testing.md`, or a CMS page's checklist): update `create-component` in `src/templates/skills.ts` or the adapter's `componentSkill`. Reviewers and skills list the files they read first, and the generation matrix fails if one of those files doesn't exist.
 - Change the sections of `BRAND.md` (`brand.ts`): update the interview in `brand-setup` (`skills.ts`) so it still fills every section. Keep the `BRAND.md` sentence in `getAgentsMd` short; with the pipeline on, the always-loaded context has about 30 tokens to spare.
 - Add, rename, or remove a token in `getVariablesCSS` (`styles.ts`): update its row in `getTokenRoles` (`design.ts`). The generation matrix fails if `DESIGN.md` names a token `variables.css` doesn't define. Values never go in `DESIGN.md`.
+- Change a file kickoff writes in a way existing projects should get (a fix, new guidance, a new file): add a step for it to the next release's entry in `MIGRATIONS` (`src/migrate/migrations.ts`). Name the paths, and `kickoff migrate` takes the content from the current templates. Prefer a `transform` when the change is small and the file is one people edit. `src/migrate/migrate.test.ts` fails if a step names a file kickoff doesn't write.
 - Change the `/handbook-review` command (`getHandbookReviewCommand` in `agents.ts`): keep its list of hook rules in step with the hooks tables in `getClaudeHooksReadme` and `getCursorHooksReadme`.
-- Change the Claude pipeline (`includeClaudePipeline`: workflows in `github.ts`, the quality gate in `agents.ts`, Playwright in `testing.ts`): update `getHandbookPipelineSection` and the `getPipeline*` helpers in `docs.ts` (rendered into `releases.md`), `getClaudePipelineInstructions` (the generated `AGENTS.md`), `getWorkingWithClaudeGuide` (`docs/working-with-claude.md`, for requesters who aren't engineers), the root `README.md`, and `fixtures/scaffold-e2e/claude-pipeline.json` if the answers change.
+- Change the Claude pipeline (`includeClaudePipeline`: workflows in `github.ts`, the quality gate in `agents.ts`, Playwright in `testing.ts`): update `getHandbookPipelineSection` and the `getPipeline*` helpers in `docs.ts` (rendered into `releases.md`), `getClaudePipelineInstructions` (the generated `AGENTS.md`), `getWorkingWithClaudeGuide` (`docs/working-with-claude.md`, for requesters who aren't engineers), `docs/claude-pipeline.md`, and `fixtures/scaffold-e2e/claude-pipeline.json` if the answers change.
 
 ## Conventions the scaffolded code follows
 

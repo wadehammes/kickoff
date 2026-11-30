@@ -1234,6 +1234,10 @@ Use the official codemods instead of editing versions by hand. Both scripts run 
 - **\`pnpm next:agents-md\`** writes an index of the Next.js docs bundled in \`node_modules/next/dist/docs\` to \`docs/nextjs.md\` (rerunning replaces it). It lives outside \`AGENTS.md\` so its ~2,400 tokens load only when an agent looks something up; \`AGENTS.md\` keeps a one-line pointer. Run it after installing and after every upgrade so agents read docs that match the installed version.
 - \`minimumReleaseAge\` in \`pnpm-workspace.yaml\` still applies: if the codemod targets a release less than 7 days old, the install fails. Wait and rerun.${scheduled}
 
+## Upgrading kickoff
+
+\`.kickoff.json\` records the kickoff version and answers this repo was made with, and a hash of each file kickoff wrote; don't edit it by hand. To pick up a later kickoff release, run \`npx @nthoftype/kickoff@latest migrate\` on a clean branch. Files still as kickoff wrote them update in place, kickoff's changes merge into files this repo changed (only lines both changed get conflict markers), and an agent finishes the rest.
+
 `;
 };
 
