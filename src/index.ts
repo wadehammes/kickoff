@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, realpathSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -8,6 +8,8 @@ import chalk from "chalk";
 import prompts from "prompts";
 import { generateProject, getScaffoldRoot } from "./generator.js";
 import { runHandbookCommand } from "./handbook/command.js";
+import { getKickoffVersion } from "./manifest.js";
+import { runMigrateCommand } from "./migrate/command.js";
 import {
   ADD_ONS,
   CMS_CHOICES,
@@ -37,13 +39,6 @@ const banner = `
 ${chalk.cyan("🚀 kickoff")} ${chalk.white("—")} ${chalk.gray("Next.js + TypeScript project scaffolder")}
 `;
 
-const readPackageVersion = (): string =>
-  (
-    JSON.parse(
-      readFileSync(new URL("../package.json", import.meta.url), "utf-8"),
-    ) as { version: string }
-  ).version;
-
 const printHelp = () => {
   console.log(`Usage: kickoff [options]
 
@@ -57,6 +52,10 @@ Handbook only:
   kickoff handbook [--agent <name>] [--dir <path>] [--out <path>]   study an existing codebase
   kickoff handbook --answers ./answers.json                         kickoff's handbook for a new project
   kickoff handbook --help
+
+Upgrade a project kickoff made:
+  kickoff migrate [--from <version>] [--agent <name>] [--dry-run]    apply each release's changes
+  kickoff migrate --help
 
 Options:
   --answers <path>   Load ${chalk.bold("ProjectAnswers")} JSON (strict keys; booleans and numbers as JSON types)
@@ -155,6 +154,11 @@ export const main = async () => {
     return;
   }
 
+  if (process.argv[2] === "migrate") {
+    await runMigrateCommand(process.argv.slice(3));
+    return;
+  }
+
   const { values } = parseArgs({
     allowPositionals: false,
     args: process.argv.slice(2),
@@ -177,7 +181,7 @@ export const main = async () => {
   }
 
   if (values.version) {
-    console.log(readPackageVersion());
+    console.log(getKickoffVersion());
     process.exit(0);
   }
 

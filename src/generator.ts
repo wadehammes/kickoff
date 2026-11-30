@@ -4,6 +4,12 @@ import fsExtra from "fs-extra";
 
 const { ensureDir, writeFile } = fsExtra;
 
+import {
+  getKickoffVersion,
+  hashContent,
+  MANIFEST_FILE,
+  serializeManifest,
+} from "./manifest.js";
 import { getCms } from "./templates/cms/index.js";
 import type { CmsAdapter } from "./templates/cms/types.js";
 import {
@@ -238,20 +244,33 @@ const forTestRunner = (
     ? toVitest(content)
     : content;
 
+/** A file as kickoff renders it, before anything is written to disk. */
+export type RenderedFile = { content: string; executable: boolean };
+
+const render = (
+  a: ProjectAnswers,
+  relativePath: string,
+  template: string,
+): string => {
+  const content = forTestRunner(a, relativePath, template);
+  return content.endsWith("\n") ? content : `${content}\n`;
+};
+
 const createWriter = (
   a: ProjectAnswers,
   root: string,
   { dryRun = false, verbose = false }: GenerateProjectOptions = {},
+  written?: Map<string, string>,
 ): Write => {
   return async (relativePath, template, options) => {
-    const content = forTestRunner(a, relativePath, template);
+    const normalized = render(a, relativePath, template);
+    written?.set(relativePath, normalized);
     if (dryRun) {
       console.log(relativePath);
       return;
     }
     const full = path.join(root, relativePath);
     await ensureDir(path.dirname(full));
-    const normalized = content.endsWith("\n") ? content : `${content}\n`;
     await writeFile(full, normalized, {
       encoding: "utf-8",
       mode: options?.executable ? 0o755 : undefined,
@@ -388,14 +407,62 @@ export const generateProject = async (
   options?: GenerateProjectOptions,
 ): Promise<void> => {
   const root = getScaffoldRoot(a);
-  const dryRun = options?.dryRun ?? false;
-  const write = createWriter(a, root, options);
-  const versions = options?.versions ?? DEFAULT_VERSIONS;
-  const cms = getCms(a);
+  const written = new Map<string, string>();
 
-  if (!dryRun) {
+  if (!options?.dryRun) {
     await ensureDir(root);
   }
+
+  await writeProject(
+    a,
+    createWriter(a, root, options, written),
+    options?.versions ?? DEFAULT_VERSIONS,
+  );
+
+  // Last, so it records a hash of every file above for `kickoff migrate`.
+  await createWriter(
+    a,
+    root,
+    options,
+  )(
+    MANIFEST_FILE,
+    serializeManifest({
+      answers: a,
+      files: Object.fromEntries(
+        [...written].map(([file, content]) => [file, hashContent(content)]),
+      ),
+      version: getKickoffVersion(),
+    }),
+  );
+};
+
+/** Every file kickoff writes for these answers, in memory, for `kickoff migrate`. */
+export const renderProject = async (
+  a: ProjectAnswers,
+  versions: Versions = DEFAULT_VERSIONS,
+): Promise<Map<string, RenderedFile>> => {
+  const files = new Map<string, RenderedFile>();
+
+  await writeProject(
+    a,
+    async (relativePath, template, options) => {
+      files.set(relativePath, {
+        content: render(a, relativePath, template),
+        executable: options?.executable ?? false,
+      });
+    },
+    versions,
+  );
+
+  return files;
+};
+
+const writeProject = async (
+  a: ProjectAnswers,
+  write: Write,
+  versions: Versions,
+): Promise<void> => {
+  const cms = getCms(a);
 
   // ── Root config files ──────────────────────────────────────────────────────
   await write("package.json", getPackageJson(a, versions));

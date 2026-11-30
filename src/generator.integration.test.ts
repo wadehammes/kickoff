@@ -443,6 +443,24 @@ describe("generateProject", () => {
     expect(claudeMd).not.toContain("NEXT-AGENTS-MD");
   });
 
+  it.each(["cursor", "claude"] as const)(
+    "keeps every file kickoff writes for %s out of .gitignore",
+    async (agentTooling) => {
+      const root = await runInTemp(
+        baseAnswers({ agentTooling, projectName: `ignore-${agentTooling}` }),
+      );
+      spawnSync("git", ["init", "-q"], { cwd: root });
+
+      const ignored = spawnSync(
+        "git",
+        ["ls-files", "--others", "--ignored", "--exclude-standard"],
+        { cwd: root, encoding: "utf-8" },
+      ).stdout;
+
+      expect(ignored).toBe("");
+    },
+  );
+
   it("reminds about the handbook once per file per session", async () => {
     const root = await runInTemp(
       baseAnswers({ agentTooling: "claude", projectName: "nudge-site" }),

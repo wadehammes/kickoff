@@ -43,6 +43,8 @@ Every project comes with `docs/handbook/`: one page per part of the work, and an
 
 Already have a codebase? [`kickoff handbook`](#generating-just-a-handbook) has your agent of choice (Claude Code, Cursor, Codex, Gemini, or anything else that takes a prompt) study the code and write the same handbook for it, with examples from your own files.
 
+Made your site with an older kickoff? [`kickoff migrate`](#upgrading-a-kickoff-project) brings it up to date and hands anything you've customized to your agent to merge.
+
 ### Hooks that enforce the rules
 
 A rule that's only written down is a suggestion. Cursor or Claude Code hooks run on every edit, so these ones stick:
@@ -126,7 +128,7 @@ Every generated project includes:
 | CI | GitHub Actions with every action pinned to a commit, Dependabot, and PR labeling |
 | Dependencies | pnpm 12, installing only package versions that have been out for at least 7 days |
 | Agent tooling | The handbook, with its non-negotiables and routing pages. `AGENTS.md`, which Codex, Cursor, and most agents read, plus a one-line `CLAUDE.md` that imports it for Claude Code. Hooks for Cursor or Claude Code that block edits breaking the conventions. A `/handbook-review` command, read-only reviewers for styles and CMS code, and skills for components, brand, and design |
-| Upgrades | `pnpm next:upgrade` and `pnpm next:agents-md`, which wrap the official Next.js codemods |
+| Upgrades | `pnpm next:upgrade` and `pnpm next:agents-md`, which wrap the official Next.js codemods, and a `.kickoff.json` that lets [`kickoff migrate`](#upgrading-a-kickoff-project) bring the project up to later kickoff releases |
 
 ## Options
 
@@ -277,6 +279,36 @@ kickoff handbook --answers ./answers.json
 | `--answers <path>` | Write kickoff's handbook for a new project instead |
 | `--force` | With `--answers`, overwrite a handbook folder that already has files in it |
 | `--dry-run` | Show the prompt, or with `--answers` the files, without running anything |
+
+## Upgrading a kickoff project
+
+kickoff keeps improving after your site ships, and `kickoff migrate` brings those improvements to a project it already made. Each release lists what it changed in the files kickoff writes, and migrate applies the releases your project hasn't seen yet:
+
+```sh
+cd my-site
+git switch -c kickoff-upgrade          # migrate wants a clean tree, so the changes land as one diff
+npx @nthoftype/kickoff@latest migrate
+```
+
+New files get added. A file you never touched gets replaced, because `.kickoff.json` remembers what kickoff wrote. A file you edited keeps your edits, with git-style conflict markers around only the lines kickoff changed. Whatever migrate can't settle on its own goes to the agent you pick (Claude Code, Cursor, Codex, Gemini, or a printed prompt), which resolves the markers against the handbook, runs your checks, and leaves everything uncommitted for you to review.
+
+Projects made before kickoff 1.6 have no `.kickoff.json` yet. Tell migrate which version made the project, and it works out the answers you gave from the code and asks you to confirm them:
+
+```sh
+npx @nthoftype/kickoff@latest migrate --from 1.4.0
+```
+
+Without that record, migrate can't tell your edits from kickoff's old copy, so every file kickoff has changed since gets conflict markers, even ones you never touched. The agent sorts those out quickly, and every migration after that is cleaner.
+
+| Flag | What it does |
+| --- | --- |
+| `--from <version>` | The kickoff version that made the project. Only needed once, when it has no `.kickoff.json` |
+| `--answers <path>` | Use this answers file instead of the detected answers (no `.kickoff.json` only) |
+| `--yes` | Use the detected answers without asking |
+| `--agent <name>` | `claude`, `cursor`, `codex`, `gemini`, any CLI that takes a prompt as its first argument, or `none` to print the prompt |
+| `--dir <path>` | The project to migrate (default: the current directory) |
+| `--dry-run` | List every change without writing anything |
+| `--force` | Run even with uncommitted changes, or outside a git repo |
 
 ## Setting up a new site
 

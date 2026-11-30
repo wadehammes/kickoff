@@ -483,12 +483,14 @@ export const getGitignore = (a: ProjectAnswers): string => {
   return `# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 .swc
 
-# Cursor — track shared hooks/rules/commands; ignore local runtime state
+# Cursor — track shared hooks/rules/commands/agents/skills; ignore local runtime state
 .cursor/*
 !.cursor/hooks.json
 !.cursor/hooks/
 !.cursor/rules/
 !.cursor/commands/
+!.cursor/agents/
+!.cursor/skills/
 .cursor/hooks-state/
 .cursor/mcp.json
 .cursor/*.log
@@ -498,11 +500,13 @@ export const getGitignore = (a: ProjectAnswers): string => {
 .cursor/agent-registry.json
 .cursor/**/*.local.json
 
-# Claude Code — track shared hooks/settings/commands; ignore local runtime state
+# Claude Code — track shared hooks/settings/commands/agents/skills; ignore local runtime state
 .claude/*
 !.claude/settings.json
 !.claude/hooks/
 !.claude/commands/
+!.claude/agents/
+!.claude/skills/
 .claude/settings.local.json
 .claude/*.log
 

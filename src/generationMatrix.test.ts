@@ -205,10 +205,11 @@ const findMentions = (root: string, pattern: RegExp): string[] =>
     );
 
 // CLAUDE.md only imports AGENTS.md, so everything else points agents at AGENTS.md.
-// Path lists (labeler, CODEOWNERS) name both files and are exempt.
+// Path lists (labeler, CODEOWNERS, .kickoff.json hashes) name both files and are exempt.
 const CLAUDE_MD_PATH_LISTS = new Set([
   ".github/CODEOWNERS",
   ".github/labeler.yml",
+  ".kickoff.json",
 ]);
 
 const findClaudeMdPointers = (root: string): string[] =>
