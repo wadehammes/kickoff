@@ -184,12 +184,12 @@ ${cms.docs.readmePreview}
     a.agentTooling === "cursor"
       ? `## Agent hooks (Cursor)
 
-This project includes **Cursor** hooks under **\`.cursor/\`** (\`hooks.json\`, \`hooks/*.sh\`, \`rules/handbook.mdc\`, \`commands/handbook-review.md\`). They enforce handbook conventions (no added comments, CSS rules, \`pnpm scaffold\` for new components, handbook sync). The \`stop\` hook runs \`session-stop-checks.sh\` (handbook drift, \`pnpm lint:all\`, and handbook test rules in one follow-up; dedupe state under \`.cursor/hooks-state/\`). Requires \`bash\`, \`jq\`, \`git\`, and \`pnpm\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.cursor/hooks/README.md\`**.
+This project includes **Cursor** hooks under **\`.cursor/\`** (\`hooks.json\`, \`hooks/*.sh\`, \`rules/handbook.mdc\`, \`commands/handbook-review.md\`). Biome plugins in \`tools/biome/plugins/\` check most handbook rules, and a hook runs them on every agent edit. Other hooks block added comments, steer new components through \`pnpm scaffold\`, and nudge handbook sync. The \`stop\` hook runs \`session-stop-checks.sh\` (handbook drift and \`pnpm lint:all\` in one follow-up). Requires \`bash\`, \`jq\`, \`git\`, \`node\`, and \`pnpm\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.cursor/hooks/README.md\`**.
 
 `
       : `## Agent hooks (Claude Code)
 
-This project includes **Claude Code** hooks under **\`.claude/\`** (\`settings.json\`, \`hooks/*.sh\`, \`commands/handbook-review.md\`). Same handbook enforcement as the Cursor variant.${a.includeClaudePipeline ? " A **quality gate** Stop hook runs the CI checks before Claude finishes, and `settings.json` pre-allows package scripts and `claude/*` pushes for headless sessions." : ""} Requires \`bash\`, \`jq\`, and \`git\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.claude/hooks/README.md\`**.
+This project includes **Claude Code** hooks under **\`.claude/\`** (\`settings.json\`, \`hooks/*.sh\`, \`commands/handbook-review.md\`). Biome plugins in \`tools/biome/plugins/\` check most handbook rules, and a hook runs them on every Claude edit. Other hooks block added comments, steer new components through \`pnpm scaffold\`, and nudge handbook sync.${a.includeClaudePipeline ? " A **quality gate** Stop hook runs the CI checks before Claude finishes, and `settings.json` pre-allows package scripts and `claude/*` pushes for headless sessions." : ""} Requires \`bash\`, \`jq\`, \`git\`, and \`node\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.claude/hooks/README.md\`**.
 
 `;
 
@@ -341,7 +341,7 @@ export const getHandbookNonNegotiables = (a: ProjectAnswers): string => {
 
   return `# Non-negotiables
 
-The rules every change follows, on one page. They're the ones that come up most in review and the ones the agent hooks enforce. Read this before your first change, and check your work against it before you open a PR. Each row links to the page that explains the rule.
+The rules every change follows, on one page. They're the ones that come up most in review, and most of them Biome checks. Read this before your first change, and check your work against it before you open a PR. Each row links to the page that explains the rule.
 
 These apply to code you add or rewrite. Older code that breaks one can stay until you're making real changes to that file.
 
@@ -719,6 +719,7 @@ We standardize on **Biome** for both lint and format of TS/JS/CSS, plus **Stylel
   - \`pnpm lint:all\` – \`lint:check\`, Stylelint fix, \`tsc:ci\`, and \`knip:ci\`
 - **Config**: \`biome.json\` for Biome (CSS formatter and linter included); \`stylelint.config.mjs\` for Stylelint.
 - **Notable rules**: no unused imports/variables, no inferrable types, use \`as const\` where appropriate, \`noDangerouslySetInnerHtml\` is a warning.
+- **Handbook rules**: the GritQL plugins in \`tools/biome/plugins/\` check the rules a pattern can match, as errors. Each message links to the section that states its rule.
 - Run lint/format before committing so CI passes.
 
 ## Comments
@@ -783,7 +784,7 @@ Keep data-fetching hooks in their own files under \`src/hooks/queries/\` and \`s
 
 - Do **not** add specs under **\`src/hooks/mutations/\`** or **\`src/hooks/queries/\`**.
 - In feature tests, mock **\`src/api/urls\`** and let real query/mutation hooks run in the shared test \`render\` wrapper. Do **not** \`${mock}.mock\` or \`${mock}.mocked\` hooks from those folders.
-- Rules are enforced in **\`handbookTestRules.ts\`** and Cursor **\`block-query-hook-mocks.sh\`**.
+- Biome enforces both (\`js-test-no-hook-layer-specs\` and \`js-test-no-mocked-query-hooks\` in \`tools/biome/plugins/\`).
 `;
 };
 
@@ -877,7 +878,7 @@ Default to running **in-repo utilities** for real in component tests — URL bui
 - **Don't mock**: anything under \`src/utils/\` — URL builders, string helpers, etc. Let them run.
 - **Do mock**: external dependencies — \`src/api/*\` calls, \`src/lib/analytics\`, \`next/navigation\`, \`next/script\`, \`IntersectionObserver\`, and similar.
 - **Toasts in specs**: \`${runner.config}\` maps \`src/lib/toast/appToast\` to \`src/tests/mocks/appToast.mock.ts\`. Re-export \`mockToast\` from the page object when asserting deploy/API toasts.
-- **Handbook test rules**: \`src/tests/utils/handbookTestRules.ts\` and \`handbookTestRules.spec.ts\` enforce the **Do not test React Query** rules in [react.md](react.md#do-not-test-react-query); Cursor \`block-query-hook-mocks.sh\` blocks new violations on edit.
+- **Handbook test rules**: Biome plugins in \`tools/biome/plugins/\` enforce the **Do not test React Query** rules in [react.md](react.md#do-not-test-react-query) and keep \`screen\` queries out of page objects.
 
 ## Mocking \`next/script\`
 
@@ -1058,12 +1059,12 @@ export const getHandbookPlatform = (a: ProjectAnswers): string => {
     a.agentTooling === "cursor"
       ? `## Agent hooks (Cursor)
 
-This project includes **Cursor** hooks under **\`.cursor/\`** (\`hooks.json\`, \`hooks/*.sh\`, \`rules/handbook.mdc\`, \`commands/handbook-review.md\`). They enforce handbook conventions (no added comments, CSS rules, \`pnpm scaffold\` for new components, handbook sync). The \`stop\` hook runs \`session-stop-checks.sh\` (handbook drift, \`pnpm lint:all\`, and handbook test rules in one follow-up; dedupe state under \`.cursor/hooks-state/\`). Requires \`bash\`, \`jq\`, \`git\`, and \`pnpm\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.cursor/hooks/README.md\`**.
+This project includes **Cursor** hooks under **\`.cursor/\`** (\`hooks.json\`, \`hooks/*.sh\`, \`rules/handbook.mdc\`, \`commands/handbook-review.md\`). Biome plugins in \`tools/biome/plugins/\` check most handbook rules, and a hook runs them on every agent edit. Other hooks block added comments, steer new components through \`pnpm scaffold\`, and nudge handbook sync. The \`stop\` hook runs \`session-stop-checks.sh\` (handbook drift and \`pnpm lint:all\` in one follow-up). Requires \`bash\`, \`jq\`, \`git\`, \`node\`, and \`pnpm\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.cursor/hooks/README.md\`**.
 
 `
       : `## Agent hooks (Claude Code)
 
-This project includes **Claude Code** hooks under **\`.claude/\`** (\`settings.json\`, \`hooks/*.sh\`, \`commands/handbook-review.md\`). Same handbook enforcement as the Cursor variant. Requires \`bash\`, \`jq\`, and \`git\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.claude/hooks/README.md\`**.
+This project includes **Claude Code** hooks under **\`.claude/\`** (\`settings.json\`, \`hooks/*.sh\`, \`commands/handbook-review.md\`). Biome plugins in \`tools/biome/plugins/\` check most handbook rules, and a hook runs them on every Claude edit. Other hooks block added comments, steer new components through \`pnpm scaffold\`, and nudge handbook sync. Requires \`bash\`, \`jq\`, \`git\`, and \`node\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.claude/hooks/README.md\`**.
 
 `;
 
@@ -1109,6 +1110,7 @@ Run **\`pnpm lint:all\`** locally for the same checks as a full pre-push pass (\
 | \`pnpm knip\` / \`pnpm knip:ci\` | Dead-code / unused export analysis ([knip.json](../../knip.json)). |
 | \`pnpm next:upgrade\` / \`pnpm next:agents-md\` | Official Next.js codemods: upgrade, and refresh the docs index in \`docs/nextjs.md\` (see **Upgrading Next.js**). |
 | \`pnpm test:ci\` | ${getTestRunner(a).name} (CI-style). |
+| \`pnpm test:biome-plugins\` | Each handbook plugin's flag and allow cases. |
 | \`pnpm test:file <path>\` | Run the specs that match a path or name. |
 ${usesPlaywright(a) ? "| `pnpm test:e2e` | Playwright (`e2e/`) against `BASE_URL`. |\n" : ""}${a.includeClaudePipeline ? "| `pnpm typecheck` | TypeScript check for Vercel Deployment Checks. |\n" : ""}| \`pnpm scaffold\` | New component folder under \`src/components/\` (see [components.md](components.md)). |
 ${scriptRowsExtra}

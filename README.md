@@ -33,7 +33,7 @@ The app is only half of it. kickoff also writes down how the project is built, s
 
 kickoff has opinions, and plenty of them. It picks the stack (Next.js App Router, CSS Modules, Biome, pnpm), the packages, and the house rules for how code gets written. Agents do their best work when the rules are written down and nobody has to guess, so kickoff makes the calls up front.
 
-None of it is locked in. Everything kickoff writes is plain code in your repo, and the project never depends on kickoff. Don't like a rule? Change its handbook page and the hook that enforces it, or delete the hook. Add your own packages, hooks, reviewers, and skills alongside kickoff's. Your changes survive [upgrades](docs/kickoff-migrate.md), too. And if you'd rather the opinions were yours from day one, fork it. Every template lives in [`src/templates/`](src/templates/). Think an opinion is wrong, or missing one? [Open a PR](CONTRIBUTING.md) and make the case.
+None of it is locked in. Everything kickoff writes is plain code in your repo, and the project never depends on kickoff. Don't like a rule? Change its handbook page and the Biome plugin or hook that enforces it, or delete that. Add your own packages, hooks, reviewers, and skills alongside kickoff's. Your changes survive [upgrades](docs/kickoff-migrate.md), too. And if you'd rather the opinions were yours from day one, fork it. Every template lives in [`src/templates/`](src/templates/). Think an opinion is wrong, or missing one? [Open a PR](CONTRIBUTING.md) and make the case.
 
 ## Quick start
 
@@ -72,7 +72,7 @@ Plus optional i18n, analytics, email, reCAPTCHA, forms, and Playwright tests. [E
 | Piece | What it does |
 | --- | --- |
 | Handbook | `docs/handbook/` has one page per part of the work, with an example for every rule. A routing page tells the agent which one to read before it touches a file. |
-| Hooks | A rule that's only written down is a suggestion, so hooks block the edits that break one. |
+| Rules in Biome | A rule that's only written down is a suggestion, so Biome plugins check the handbook's rules in the editor and CI, and hooks flag a break the moment an agent makes one. |
 | `/handbook-review` | Checks a branch the way a teammate who knows the handbook would, then offers to fix what it finds. |
 | Reviewers | Read-only subagents for styles and your CMS check the work and report back without touching a file. |
 | `BRAND.md` and `DESIGN.md` | Keep copy on-voice and say what each design token is for. A skill helps you fill in each one. |
@@ -90,7 +90,7 @@ The [full tour](docs/built-for-agents.md) has the details. Want Claude to ship c
 
 ## Docs
 
-- [Built for agents](docs/built-for-agents.md): the handbook, hooks, reviewers, skills, and token budgets
+- [Built for agents](docs/built-for-agents.md): the handbook, Biome rules, hooks, reviewers, skills, and token budgets
 - [Options and answers](docs/options.md): every question, the answers file, and package versions
 - [The hands-off Claude pipeline](docs/claude-pipeline.md): from request to production with no one reviewing routine PRs
 - [Working in a generated project](docs/generated-project.md): first steps, setting up the site, and everyday commands

@@ -29,6 +29,8 @@ export type MigrationOutcome = {
     | "updated"
     | "merged"
     | "moved"
+    | "removed"
+    | "kept"
     | "transformed"
     | "conflict"
     | "skipped";
@@ -68,12 +70,22 @@ export const isVersion = (value: string): boolean =>
   /^\d+\.\d+\.\d+$/.test(value);
 
 /** The migrations from releases after `from`, oldest first. */
+/**
+ * The migrations newer than `from`, up to and including `to` when given,
+ * oldest first. The cap keeps .kickoff.json honest: a project recorded at `to`
+ * has had exactly the migrations up to `to`.
+ */
 export const pendingMigrations = (
   from: string,
+  to?: string,
   migrations: Migration[] = MIGRATIONS,
 ): Migration[] =>
   migrations
-    .filter((migration) => compareVersions(migration.version, from) > 0)
+    .filter(
+      (migration) =>
+        compareVersions(migration.version, from) > 0 &&
+        (to === undefined || compareVersions(migration.version, to) <= 0),
+    )
     .sort((a, b) => compareVersions(a.version, b.version));
 
 const listDiskFiles = (root: string, dir: string): string[] => {
@@ -274,6 +286,26 @@ export const planMigration = ({
           path: step.from,
           result: "moved",
         });
+        return;
+      }
+      case "remove": {
+        const current = read(step.path);
+        if (current === undefined) {
+          return;
+        }
+        if (
+          files[step.path] === hashContent(current) ||
+          base?.get(step.path) === current
+        ) {
+          changes.set(step.path, null);
+          delete hashes[step.path];
+          outcomes.push({ path: step.path, result: "removed" });
+          return;
+        }
+        tasks.push(
+          `\`${step.path}\`: kickoff no longer writes this file (${step.why}). This project changed it, so delete it unless something here still uses it.`,
+        );
+        outcomes.push({ note: "edited here", path: step.path, result: "kept" });
         return;
       }
       case "transform":

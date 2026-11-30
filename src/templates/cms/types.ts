@@ -79,7 +79,7 @@ export type CmsAdapter = {
   pageBody?: { imports: readonly string[]; jsx: string };
   /**
    * Folders whose `<Name>/index.tsx` files are components the CMS tooling
-   * imports by folder (Prismic slices). The barrel-file hook lets them through.
+   * imports by folder (Prismic slices). They aren't re-exports, so the barrel rule leaves them alone.
    */
   indexComponentDirs: readonly string[];
   /** Files the adapter owns: client, getters, parsers, helpers, config. */

@@ -11,7 +11,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { findBrokenLinks } from "../scaffold-assets/claude-hooks/handbook-drift-check.mjs";
+import {
+  findBrokenLinks,
+  findBrokenPluginLinks,
+} from "../scaffold-assets/claude-hooks/handbook-drift-check.mjs";
 import { generateProject } from "./generator.js";
 import { importSortKey, importSource } from "./templates/imports.js";
 import { CMS_IDS, type Cms, type ProjectAnswers } from "./types.js";
@@ -858,6 +861,10 @@ describe("generation matrix", () => {
     expect(
       findComponentsMissingTestIds(root).join("\n"),
       "components need a root data-testid",
+    ).toBe("");
+    expect(
+      findBrokenPluginLinks(root).join("\n"),
+      "Biome plugin messages link to handbook sections",
     ).toBe("");
     expect(findBrokenDocLinks(root).join("\n"), "broken markdown links").toBe(
       "",

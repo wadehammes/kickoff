@@ -1,3 +1,5 @@
+import { LINT_HANDBOOK_EDIT_HOOK } from "../templates/agents.js";
+import { BIOME_PLUGIN_DIR, BIOME_PLUGIN_TEST } from "../templates/biome.js";
 import { getAgentDir } from "../templates/config.js";
 import type { Migration } from "./types.js";
 
@@ -135,5 +137,95 @@ export const MIGRATIONS: Migration[] = [
       { kind: "update", path: `${getAgentDir(a)}/commands/handbook-review.md` },
     ],
     version: "1.6.0",
+  },
+  {
+    summary:
+      "Biome plugins check the handbook rules the regex hooks used to, for people and agents alike",
+    steps: (a) => {
+      const dir = getAgentDir(a);
+      const replaced = "Biome checks this rule now";
+
+      return [
+        { kind: "update", path: `${dir}/commands/handbook-review.md` },
+        { kind: "create", path: `${BIOME_PLUGIN_DIR}/` },
+        { kind: "update", path: "biome.json" },
+        { kind: "create", path: `${dir}/hooks/${LINT_HANDBOOK_EDIT_HOOK}` },
+        { kind: "update", path: ".claude/settings.json" },
+        { kind: "update", path: ".cursor/hooks.json" },
+        { kind: "update", path: `${dir}/hooks/README.md` },
+        { kind: "update", path: ".cursor/hooks/_stop_checks.sh" },
+        { kind: "update", path: ".cursor/hooks/session-stop-checks.sh" },
+        { kind: "update", path: "knip.json" },
+        { kind: "update", path: "vitest.config.ts" },
+        { kind: "update", path: "README.md" },
+        { kind: "update", path: ".github/workflows/ci.yml" },
+        { kind: "update", path: ".claude/hooks/handbook-drift-check.mjs" },
+        {
+          apply: (current) => {
+            if (current.includes('"test:biome-plugins"')) {
+              return current;
+            }
+            const scripts = current.match(/"scripts": \{\n(\s*)/);
+            return scripts
+              ? current.replace(
+                  scripts[0],
+                  `${scripts[0]}"test:biome-plugins": "node --test ${BIOME_PLUGIN_TEST}",\n${scripts[1]}`,
+                )
+              : undefined;
+          },
+          describe: `Add a \`test:biome-plugins\` script, \`node --test ${BIOME_PLUGIN_TEST}\`.`,
+          kind: "transform",
+          path: "package.json",
+        },
+        ...[
+          "agent-workflow",
+          "conventions",
+          "factories",
+          "glossary",
+          "non-negotiables",
+          "platform",
+          "react",
+          "testing",
+        ].map((page) => ({
+          kind: "update" as const,
+          path: `docs/handbook/${page}.md`,
+        })),
+        ...[
+          "block-barrel-files.sh",
+          "block-custom-media.sh",
+          "block-margin-top.sh",
+          "block-placeholder-names.sh",
+          "block-toplevel-media.sh",
+          "enforce-factory-location.sh",
+          ...(a.agentTooling === "cursor"
+            ? [
+                "block-query-hook-mocks.sh",
+                "enforce-handbook-edit.sh",
+                "handbook-test-drift-check.sh",
+              ]
+            : []),
+        ].map((script) => ({
+          kind: "remove" as const,
+          path: `${dir}/hooks/${script}`,
+          why: replaced,
+        })),
+        ...[
+          "src/tests/utils/handbookEditGuard.ts",
+          "src/tests/utils/handbookEditGuard.spec.ts",
+          "src/tests/utils/handbookTestRules.ts",
+          "src/tests/utils/handbookTestRules.spec.ts",
+          "scripts/cursor-handbook-guard.runner.spec.ts",
+        ].map((file) => ({
+          kind: "remove" as const,
+          path: file,
+          why: `${replaced}, through the plugins in ${BIOME_PLUGIN_DIR}/`,
+        })),
+        {
+          describe: `Run \`pnpm lint\`. The plugins in \`${BIOME_PLUGIN_DIR}/\` report handbook rules as errors, so code written before this upgrade may break some. Fix each one; its message links to the handbook section.`,
+          kind: "task",
+        },
+      ];
+    },
+    version: "1.7.0",
   },
 ];

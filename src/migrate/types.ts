@@ -11,6 +11,9 @@ import type { ProjectAnswers } from "../types.js";
  *   `.kickoff.json`); otherwise it gets conflict markers. Skipped when the
  *   project deleted it.
  * - `move`: a file kickoff renamed. Moved when the destination doesn't exist.
+ * - `remove`: a file kickoff stopped writing. Deleted when the project's copy
+ *   is still the one kickoff wrote; otherwise left alone, with a task saying
+ *   `why` so the engineer can decide.
  * - `transform`: an edit that works on the project's own copy, edited or not.
  *   `apply` returns the new content, the same content when there's nothing to
  *   do, or undefined when it can't tell; then `describe` goes to the agent.
@@ -21,6 +24,7 @@ export type MigrationStep =
   | { kind: "create"; path: string }
   | { kind: "update"; path: string }
   | { kind: "move"; from: string; to: string }
+  | { kind: "remove"; path: string; why: string }
   | {
       kind: "transform";
       path: string;

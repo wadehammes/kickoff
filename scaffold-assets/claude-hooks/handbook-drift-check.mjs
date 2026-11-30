@@ -147,6 +147,38 @@ export const findBrokenLinks = (docs = docPaths()) => {
   return broken;
 };
 
+// Each Biome handbook plugin's message ends with the section that states its rule.
+export const findBrokenPluginLinks = (root = ".") => {
+  const dir = "tools/biome/plugins";
+  let plugins;
+
+  try {
+    plugins = readdirSync(join(root, dir))
+      .filter((name) => name.endsWith(".grit"))
+      .sort();
+  } catch {
+    return [];
+  }
+
+  return plugins.flatMap((name) => {
+    const plugin = join(dir, name);
+    const [, page, anchor] =
+      readFileSync(join(root, plugin), "utf8").match(
+        /See (docs\/handbook\/[\w-]+\.md)(?:#([\w-]+))?\./,
+      ) ?? [];
+
+    if (!page) {
+      return [`${plugin}: the message doesn't end with a handbook link`];
+    }
+    if (!existsSync(join(root, page))) {
+      return [`${plugin}: ${page} (file does not exist)`];
+    }
+    return anchor && !headingSlugs(join(root, page)).has(anchor)
+      ? [`${plugin}: ${page}#${anchor} (no such heading)`]
+      : [];
+  });
+};
+
 const fencedAndInlineCodeIn = (body) => [
   ...[...body.matchAll(/```[a-z]*\n([\s\S]*?)```/g)].map(([, code]) => code),
   ...[...body.matchAll(/`([^`\n]+)`/g)].map(([, code]) => code),
@@ -194,7 +226,7 @@ export const collectFindings = () => {
 
   const codeChanged = matching(/^src\/(?!copy\/).*\.(ts|tsx|css)$/);
   const opsChanged = matching(
-    /^(package\.json|(?:jest|vitest)\.config\.ts|next\.config\.ts|biome\.json|knip\.json|stylelint\.config\.mjs|pnpm-workspace\.yaml|Makefile|\.tool-versions|\.(?:jest|vitest)\/.*|\.github\/.*|scripts\/.*|i18next\.config\.ts)$/,
+    /^(package\.json|(?:jest|vitest)\.config\.ts|next\.config\.ts|biome\.json|knip\.json|tools\/biome\/.*|stylelint\.config\.mjs|pnpm-workspace\.yaml|Makefile|\.tool-versions|\.(?:jest|vitest)\/.*|\.github\/.*|scripts\/.*|i18next\.config\.ts)$/,
   );
   const docsChanged = matching(
     /^(docs\/handbook\/.*\.md|README\.md|AGENTS\.md|CLAUDE\.md)$/,
@@ -205,7 +237,10 @@ export const collectFindings = () => {
   );
 
   const findings = [];
-  const brokenLinks = findBrokenLinks().slice(0, MAX_REPORTED);
+  const brokenLinks = [...findBrokenLinks(), ...findBrokenPluginLinks()].slice(
+    0,
+    MAX_REPORTED,
+  );
   const missingScripts = findMissingScripts();
 
   if (brokenLinks.length > 0) {

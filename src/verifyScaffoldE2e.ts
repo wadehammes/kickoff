@@ -35,6 +35,7 @@ import {
 const SCAFFOLD_CHECKS = [
   "tsc:ci",
   "lint:ci",
+  "test:biome-plugins",
   "lint:css",
   "test:ci",
   "knip:ci",
@@ -239,44 +240,50 @@ const driftHook = (root: string, answers: ProjectAnswers): string =>
         "scaffold-assets/claude-hooks/handbook-drift-check.mjs",
       );
 
-const runEditGuard = (root: string, content: string): string => {
-  const result = spawnSync(
-    path.join(root, ".cursor/hooks/enforce-handbook-edit.sh"),
-    [],
-    {
-      cwd: root,
-      encoding: "utf-8",
-      input: JSON.stringify({
-        cwd: root,
-        tool_input: {
-          content,
-          file_path: path.join(root, "src/utils/e2e.helpers.ts"),
-        },
-        tool_name: "Write",
-      }),
-    },
-  );
-
-  return `${result.stdout}${result.stderr}`;
-};
-
-// The guard runs a spec through the project's test runner, so only an
-// installed project shows whether it can find and run that spec.
-const verifyCursorEditGuard = (root: string): void => {
-  console.log("  cursor edit guard allows a clean edit");
-  const clean = runEditGuard(root, "export const e2e = 1;\n");
-  if (clean.includes("deny")) {
-    throw new Error(`edit guard denied a clean edit:\n${clean}`);
-  }
-
-  console.log("  cursor edit guard denies a convention violation");
-  const violation = runEditGuard(
+// The edit hook runs the Biome the project installed, so only an installed
+// project shows whether the plugins load and the hook reads their output.
+const verifyLintHandbookEdit = (
+  root: string,
+  answers: ProjectAnswers,
+): void => {
+  const file = path.join(root, "src/utils/e2e.helpers.ts");
+  const hook = path.join(
     root,
-    "export const e2e = (value: any) => value;\n",
+    `.${answers.agentTooling}/hooks/lint-handbook-edit.mjs`,
   );
-  if (!violation.includes("deny") || !violation.includes("no-explicit-any")) {
-    throw new Error(`edit guard allowed an explicit any:\n${violation}`);
+  const edit = (content: string, id: string): string => {
+    const run = (phase: "before" | "after") =>
+      spawnSync(hook, [phase], {
+        cwd: root,
+        encoding: "utf-8",
+        env: { ...process.env, CLAUDE_PROJECT_DIR: root },
+        input: JSON.stringify({
+          cwd: root,
+          tool_input: { file_path: file },
+          tool_use_id: id,
+        }),
+      });
+    run("before");
+    writeFileSync(file, content);
+    const result = run("after");
+    return `${result.stdout}${result.stderr}`;
+  };
+
+  console.log("  edit hook stays quiet on a clean edit");
+  const clean = edit("export const e2eValue = 1;\n", "e2e-clean");
+  if (clean.trim() !== "") {
+    throw new Error(`edit hook reported a clean edit:\n${clean}`);
   }
+
+  console.log("  edit hook reports a handbook rule the edit broke");
+  const broken = edit(
+    "export function e2eHelper() {\n  return 1;\n}\n",
+    "e2e-broken",
+  );
+  if (!broken.includes("arrow function")) {
+    throw new Error(`edit hook missed a function declaration:\n${broken}`);
+  }
+  rmSync(file, { force: true });
 };
 
 const verifyHandbookTooling = (root: string, answers: ProjectAnswers): void => {
@@ -297,9 +304,7 @@ const verifyHandbookTooling = (root: string, answers: ProjectAnswers): void => {
     );
   }
 
-  if (answers.agentTooling === "cursor") {
-    verifyCursorEditGuard(root);
-  }
+  verifyLintHandbookEdit(root, answers);
 
   console.log("  kickoff handbook --dry-run");
   const pages = readdirSync(path.join(root, "docs/handbook")).filter((name) =>

@@ -1,15 +1,7 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import type { ProjectAnswers } from "../types.js";
 import { getCms } from "./cms/index.js";
 import { getBaseBranch, usesVercel } from "./config.js";
 import { getTestRunner, usesVitest } from "./testRunner.js";
-
-const scriptsScaffoldAssetDir = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "../../scaffold-assets/scripts",
-);
 
 // ---------------------------------------------------------------------------
 // scripts/scaffold.sh
@@ -846,9 +838,3 @@ printf '\\nRelease %s published, main fast-forwarded.\\n' "\${tag}"
 printf '  %s\\n' "\${release_url}"
 `;
 };
-
-export const getCursorHandbookGuardRunnerSpec = (): string =>
-  readFileSync(
-    join(scriptsScaffoldAssetDir, "cursor-handbook-guard.runner.spec.ts"),
-    "utf8",
-  );

@@ -243,7 +243,7 @@ describe("kickoff migrate command", () => {
     expect(output()).toContain("## Resolve conflicts");
     expect(output()).toContain("- `docs/handbook/css.md`");
     const manifest = JSON.parse(read(MANIFEST_FILE)) as { version: string };
-    expect(manifest.version).toBe("1.6.0");
+    expect(manifest.version).toBe("1.7.0");
   });
 
   it("reports a bad answers file", async () => {
@@ -276,7 +276,7 @@ describe("kickoff migrate command", () => {
   });
 
   it("says when there's nothing to do", async () => {
-    project({ version: "1.6.0" });
+    project({ version: "1.7.0" });
     expect(await run()).toBeNull();
     expect(errors()).toContain("Already up to date");
   });
@@ -295,7 +295,7 @@ describe("kickoff migrate command", () => {
   });
 
   it("finishes without an agent when nothing conflicts", async () => {
-    vi.mocked(getKickoffVersion).mockReturnValue("1.6.0");
+    vi.mocked(getKickoffVersion).mockReturnValue("1.5.2");
     project({ version: "1.5.1" });
     write(".gitignore", ".cursor/*\n!.cursor/hooks/\n");
     git("add", "-A");
