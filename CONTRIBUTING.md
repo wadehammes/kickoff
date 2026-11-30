@@ -19,7 +19,7 @@ Want to change an opinion, like a package, a rule, a default, or how generated p
 
 ## Opening the pull request
 
-Fill in the template: what changed, why, and the checklist. Write the title as a plain sentence about the change, like the ones in the commit history.
+Fill in the template: what changed and why, what it changes in generated projects, how you checked it, and the checklist. Write the title as a plain sentence about the change, like the ones in the commit history.
 
 CI runs Build/Lint and Scaffold E2E, and both have to pass. If it's your first contribution, a maintainer approves the CI run before it starts. Pull requests are squash-merged, so don't worry about tidying your commits.
 
