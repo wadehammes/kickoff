@@ -62,7 +62,9 @@ src/
     ├── types.ts          ← KeysMatch, PropsWithChildrenOnly
     └── utils.ts          ← array/string/url/environment/contentful/style/factory helpers, constants, interfaces
 
-docs/                      ← kickoff's own user docs (options, agents, pipeline, commands, contributing); the README links here
+docs/                      ← kickoff's own user docs (options, agents, pipeline, commands); the README links here
+CONTRIBUTING.md            ← How outside contributors propose a change and open a PR; keep its steps in step with this file
+.github/                   ← kickoff's CI and release workflows, PR template, issue forms, and CODEOWNERS
 fixtures/scaffold-e2e/     ← Answer JSON for scaffold E2E (cursor-static, cursor-selfhost-i18n, cursor-vitest, claude-static, claude-pipeline, claude-pipeline-i18n, cursor-contentful-all, cursor-prismic, claude-sanity, claude-prismic)
 .cursor/                   ← Cursor hooks for this repo (see .cursor/hooks/README.md)
 ```

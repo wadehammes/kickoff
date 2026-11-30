@@ -1,0 +1,26 @@
+name: Change an opinion
+description: Propose a different package, rule, default, or project layout.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: kickoff is opinionated on purpose. Make the case here before you open a pull request, so we can agree on the change first.
+  - type: textarea
+    id: today
+    attributes:
+      label: What kickoff does today
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you'd change
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it's better for most projects
+      description: Who it helps, what it costs, and what happens to projects people already made.
+    validations:
+      required: true

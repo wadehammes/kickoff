@@ -1,0 +1,24 @@
+name: Bug
+description: Something kickoff generated, or one of its commands, is broken.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, and what you got instead. Paste errors as text.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: kickoff version
+      description: "`kickoff --version`, or the version in the project's `.kickoff.json`."
+    validations:
+      required: true
+  - type: textarea
+    id: answers
+    attributes:
+      label: Answers
+      description: The options you picked (agent tooling, CMS, hosting, test runner, add-ons). An answers file works too. Leave out anything private.
+      render: json
