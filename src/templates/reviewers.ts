@@ -94,7 +94,7 @@ const getFrontmatter = (a: ProjectAnswers, reviewer: Reviewer): string =>
   [
     "---",
     `name: ${reviewer.name}`,
-    `description: ${reviewer.description}`,
+    `description: ${JSON.stringify(reviewer.description)}`,
     ...(a.agentTooling === "claude"
       ? [
           "tools: Read, Grep, Glob, Bash",

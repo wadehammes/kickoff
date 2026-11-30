@@ -41,7 +41,7 @@ const getCreateComponentSkill = (a: ProjectAnswers): Skill => {
   return {
     content: `---
 name: create-component
-description: ${description}
+description: ${JSON.stringify(description)}
 ---
 
 # Create a component
@@ -113,7 +113,7 @@ Tell the engineer:
 const getBrandSetupSkill = (a: ProjectAnswers): Skill => ({
   content: `---
 name: brand-setup
-description: Fill in BRAND.md (who the site is for, how it sounds, and the words and facts copy may use) by interviewing the person who owns the brand. Use when BRAND.md still starts with ${BRAND_TEMPLATE_MARKER}, before writing the site's first real copy, or when asked to set or change the site's voice.
+description: ${JSON.stringify(`Fill in BRAND.md (who the site is for, how it sounds, and the words and facts copy may use) by interviewing the person who owns the brand. Use when BRAND.md still starts with ${BRAND_TEMPLATE_MARKER}, before writing the site's first real copy, or when asked to set or change the site's voice.`)}
 ---
 
 # Brand setup
@@ -161,7 +161,7 @@ Say which sections are filled in, which still have placeholders and what you'd n
 const getDesignSetupSkill = (): Skill => ({
   content: `---
 name: design-setup
-description: Fill in DESIGN.md and the tokens in src/styles/variables.css from a design file, screenshots, an existing site, or a few questions. Use when DESIGN.md still starts with ${DESIGN_TEMPLATE_MARKER}, when a new design or brand refresh arrives, or when asked to set the site's colors, fonts, or type scale.
+description: ${JSON.stringify(`Fill in DESIGN.md and the tokens in src/styles/variables.css from a design file, screenshots, an existing site, or a few questions. Use when DESIGN.md still starts with ${DESIGN_TEMPLATE_MARKER}, when a new design or brand refresh arrives, or when asked to set the site's colors, fonts, or type scale.`)}
 ---
 
 # Design setup

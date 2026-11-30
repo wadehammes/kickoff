@@ -249,6 +249,41 @@ const findMissingReviewerReading = (root: string): string[] =>
       ];
     });
 
+// Claude Code and Cursor drop an agent, skill, or command whose frontmatter
+// isn't valid YAML, so the agent can't call it by name. An unquoted value
+// breaks on ": " or " #", or when it starts with a YAML indicator.
+const PLAIN_YAML_VALUE = /^(?![-?:,[\]{}#&*!|>'"%@`])(?!.*(: | #)).*[^:\s]$/;
+
+const findInvalidFrontmatter = (root: string): string[] =>
+  listFiles(root)
+    .filter((file) => /\/\.(claude|cursor)\/.+\.md$/.test(file))
+    .flatMap((file) => {
+      const content = readFileSync(file, "utf-8");
+      if (!content.startsWith("---\n")) {
+        return [];
+      }
+      const lines = content.slice(4).split("\n---")[0]?.split("\n") ?? [];
+
+      return lines
+        .filter((line) => {
+          const [, value] = line.match(/^[a-zA-Z][\w-]*: (.*)$/) ?? [];
+          if (value === undefined) {
+            return true;
+          }
+          if (value.startsWith('"')) {
+            try {
+              return typeof JSON.parse(value) !== "string";
+            } catch {
+              return true;
+            }
+          }
+          return !PLAIN_YAML_VALUE.test(value);
+        })
+        .map(
+          (line) => `${path.relative(root, file)}: ${line || "(blank line)"}`,
+        );
+    });
+
 // DESIGN.md says what each token is for; variables.css holds the values.
 const findUndefinedDesignTokens = (root: string): string[] => {
   const design = path.join(root, "DESIGN.md");
@@ -794,6 +829,10 @@ describe("generation matrix", () => {
     expect(
       findMissingReviewerReading(root).join("\n"),
       "reviewer agents and skills read files that exist",
+    ).toBe("");
+    expect(
+      findInvalidFrontmatter(root).join("\n"),
+      "agent, skill, and command frontmatter is valid YAML",
     ).toBe("");
     expect(
       findUndefinedDesignTokens(root).join("\n"),
