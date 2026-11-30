@@ -132,7 +132,15 @@ export const MIGRATIONS: Migration[] = [
   },
   {
     summary:
-      "/handbook-review reads diffs and runs knip; Biome plugins check the handbook rules the regex hooks used to, for people and agents alike",
+      "/handbook-review reads diffs instead of whole files, runs knip, and reports each finding with why it matters",
+    steps: (a) => [
+      { kind: "update", path: `${getAgentDir(a)}/commands/handbook-review.md` },
+    ],
+    version: "1.6.0",
+  },
+  {
+    summary:
+      "Biome plugins check the handbook rules the regex hooks used to, for people and agents alike",
     steps: (a) => {
       const dir = getAgentDir(a);
       const replaced = "Biome checks this rule now";
@@ -199,6 +207,6 @@ export const MIGRATIONS: Migration[] = [
         },
       ];
     },
-    version: "1.6.0",
+    version: "1.7.0",
   },
 ];

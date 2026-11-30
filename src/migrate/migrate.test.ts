@@ -111,13 +111,20 @@ describe("versions", () => {
     const versions = (from: string) =>
       pendingMigrations(from).map((migration) => migration.version);
 
-    expect(versions("1.4.0")).toEqual(["1.5.0", "1.5.1", "1.5.2", "1.6.0"]);
-    expect(versions("1.5.0")).toEqual(["1.5.1", "1.5.2", "1.6.0"]);
-    expect(versions("1.5.2")).toEqual(["1.6.0"]);
+    expect(versions("1.4.0")).toEqual([
+      "1.5.0",
+      "1.5.1",
+      "1.5.2",
+      "1.6.0",
+      "1.7.0",
+    ]);
+    expect(versions("1.5.0")).toEqual(["1.5.1", "1.5.2", "1.6.0", "1.7.0"]);
+    expect(versions("1.5.2")).toEqual(["1.6.0", "1.7.0"]);
     expect(
       pendingMigrations("1.4.0", "1.5.1").map((migration) => migration.version),
     ).toEqual(["1.5.0", "1.5.1"]);
-    expect(versions("1.6.0")).toEqual([]);
+    expect(versions("1.6.0")).toEqual(["1.7.0"]);
+    expect(versions("1.7.0")).toEqual([]);
   });
 
   it("lists each release once, in order", () => {
@@ -277,7 +284,7 @@ describe("migrations", () => {
       migrations: pendingMigrations("1.4.0"),
       rendered: await renderProject(a),
       root,
-      toVersion: "1.6.0",
+      toVersion: "1.7.0",
     });
     applyMigration(root, plan);
 
@@ -300,7 +307,7 @@ describe("migrations", () => {
     const manifest = readManifest(root);
     expect(typeof manifest).toBe("object");
     expect(manifest && typeof manifest === "object" && manifest.version).toBe(
-      "1.6.0",
+      "1.7.0",
     );
   });
 
@@ -362,7 +369,7 @@ describe("migrations", () => {
         migrations: pendingMigrations("1.4.0"),
         rendered: await renderProject(a),
         root,
-        toVersion: "1.6.0",
+        toVersion: "1.7.0",
       });
 
       expect(plan.changes.size).toBe(0);
