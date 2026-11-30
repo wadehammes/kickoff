@@ -72,7 +72,7 @@ Plus optional i18n, analytics, email, reCAPTCHA, forms, and Playwright tests. [E
 | Piece | What it does |
 | --- | --- |
 | Handbook | `docs/handbook/` has one page per part of the work, with an example for every rule. A routing page tells the agent which one to read before it touches a file. |
-| Rules in Biome | A rule that's only written down is a suggestion, so Biome plugins check the handbook's rules in the editor and CI, and hooks flag a break the moment an agent makes one. |
+| Rules in Biome | A rule that's only written down is a suggestion, so Biome checks the handbook's rules in the editor and CI, and hooks flag a break the moment an agent makes one. |
 | `/handbook-review` | Checks a branch the way a teammate who knows the handbook would, then offers to fix what it finds. |
 | Reviewers | Read-only subagents for styles and your CMS check the work and report back without touching a file. |
 | `BRAND.md` and `DESIGN.md` | Keep copy on-voice and say what each design token is for. A skill helps you fill in each one. |
