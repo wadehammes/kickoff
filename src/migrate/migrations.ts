@@ -1,5 +1,5 @@
 import { LINT_HANDBOOK_EDIT_HOOK } from "../templates/agents.js";
-import { BIOME_PLUGIN_DIR } from "../templates/biome.js";
+import { BIOME_PLUGIN_DIR, BIOME_PLUGIN_TEST } from "../templates/biome.js";
 import { getAgentDir } from "../templates/config.js";
 import type { Migration } from "./types.js";
 
@@ -158,6 +158,25 @@ export const MIGRATIONS: Migration[] = [
         { kind: "update", path: "knip.json" },
         { kind: "update", path: "vitest.config.ts" },
         { kind: "update", path: "README.md" },
+        { kind: "update", path: ".github/workflows/ci.yml" },
+        { kind: "update", path: ".claude/hooks/handbook-drift-check.mjs" },
+        {
+          apply: (current) => {
+            if (current.includes('"test:biome-plugins"')) {
+              return current;
+            }
+            const scripts = current.match(/"scripts": \{\n(\s*)/);
+            return scripts
+              ? current.replace(
+                  scripts[0],
+                  `${scripts[0]}"test:biome-plugins": "node --test ${BIOME_PLUGIN_TEST}",\n${scripts[1]}`,
+                )
+              : undefined;
+          },
+          describe: `Add a \`test:biome-plugins\` script, \`node --test ${BIOME_PLUGIN_TEST}\`.`,
+          kind: "transform",
+          path: "package.json",
+        },
         ...[
           "agent-workflow",
           "conventions",

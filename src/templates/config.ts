@@ -1,5 +1,5 @@
 import type { ProjectAnswers } from "../types.js";
-import { getBiomePluginFiles } from "./biome.js";
+import { BIOME_PLUGIN_TEST, getBiomePluginConfig } from "./biome.js";
 import { getCms } from "./cms/index.js";
 import { getTestRunner, usesVitest } from "./testRunner.js";
 
@@ -198,6 +198,7 @@ export const getPackageJson = (
       : "jest --testPathIgnorePatterns=/node_modules/ --runInBand --no-cache",
     "test:scripts":
       "node --import tsx --test scripts/verify-vercel-release.test.mjs",
+    "test:biome-plugins": `node --test ${BIOME_PLUGIN_TEST}`,
     "tsc:ci": "tsc --strict",
     "handbook:check": "bash scripts/handbook-sync-check.sh",
     "next:agents-md": `pnpm dlx @next/codemod@${versions["@next/codemod"]} agents-md --output docs/nextjs.md`,
@@ -282,6 +283,37 @@ export const getTsConfig = (a: ProjectAnswers): string => {
 }
 `;
 };
+
+// Prints JSON the way Biome formats it: objects expanded, and an array of
+// plain values on one line when that line fits in 80 columns.
+const toBiomeJson = (
+  value: unknown,
+  indent: string,
+  prefix: string,
+): string => {
+  const inner = `${indent}  `;
+
+  if (Array.isArray(value)) {
+    const scalars = value.every((item) => typeof item !== "object");
+    const inline = `[${value.map((item) => JSON.stringify(item)).join(", ")}]`;
+
+    return scalars && indent.length + prefix.length + inline.length + 1 <= 80
+      ? inline
+      : `[\n${value.map((item) => `${inner}${toBiomeJson(item, inner, "")}`).join(",\n")}\n${indent}]`;
+  }
+  if (value !== null && typeof value === "object") {
+    const entries = Object.entries(value).map(([key, item]) => {
+      const label = `${JSON.stringify(key)}: `;
+      return `${inner}${label}${toBiomeJson(item, inner, label)}`;
+    });
+    return `{\n${entries.join(",\n")}\n${indent}}`;
+  }
+  return JSON.stringify(value);
+};
+
+// The plugin and override keys, indented to sit at the top level of biome.json.
+const biomePluginKeys = (a: ProjectAnswers): string =>
+  toBiomeJson(getBiomePluginConfig(a), "", "").slice(2, -2);
 
 export const getBiomeConfig = (a: ProjectAnswers): string => {
   return `{
@@ -391,11 +423,7 @@ export const getBiomeConfig = (a: ProjectAnswers): string => {
       "indentWidth": 2
     }
   },
-  "plugins": [
-${getBiomePluginFiles(a)
-  .map((file) => `    "./${file.path}"`)
-  .join(",\n")}
-  ]
+${biomePluginKeys(a)}
 }
 `;
 };
@@ -696,6 +724,7 @@ export default defineConfig({
 export const getKnipConfig = (a: ProjectAnswers): string => {
   const ignore = [
     `${getAgentDir(a)}/hooks/**`,
+    "tools/**",
     "scripts/**",
     "src/app/fonts.ts",
     "src/hooks/useIsBrowser.ts",

@@ -27,7 +27,13 @@ import {
 } from "node:path";
 
 const TOOLING = "claude";
-const HANDBOOK_RULES = new Set(["plugin", "lint/style/noEnum"]);
+const HANDBOOK_RULES = new Set([
+  "plugin",
+  "lint/style/noEnum",
+  "lint/style/noRestrictedImports",
+  "lint/performance/noBarrelFile",
+  "lint/performance/noReExportAll",
+]);
 
 const readPayload = () => {
   try {

@@ -73,6 +73,8 @@ ${NODE_SETUP_STEPS}      - name: Run TSC
         run: pnpm tsc:ci
       - name: Run Biome
         run: pnpm lint:ci
+      - name: Test the Biome handbook plugins
+        run: pnpm test:biome-plugins
       - name: Run Stylelint
         run: pnpm lint:css
       - name: Run ${getTestRunner(a).name}

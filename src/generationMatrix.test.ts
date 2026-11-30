@@ -13,7 +13,7 @@ import process from "node:process";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   findBrokenLinks,
-  headingSlugs,
+  findBrokenPluginLinks,
 } from "../scaffold-assets/claude-hooks/handbook-drift-check.mjs";
 import { generateProject } from "./generator.js";
 import { importSortKey, importSource } from "./templates/imports.js";
@@ -743,26 +743,6 @@ const findBrokenDocLinks = (root: string): string[] =>
   findBrokenLinks(listFiles(root).filter((file) => file.endsWith(".md"))).map(
     (problem: string) => problem.replaceAll(`${root}/`, ""),
   );
-
-// Each Biome plugin message ends with the handbook section that states its rule.
-const findBrokenPluginLinks = (root: string): string[] =>
-  listFiles(path.join(root, "tools/biome/plugins")).flatMap((plugin) => {
-    const [, page, anchor] =
-      readFileSync(plugin, "utf-8").match(
-        /See (docs\/handbook\/[\w-]+\.md)(?:#([\w-]+))?\./,
-      ) ?? [];
-    const name = path.basename(plugin);
-
-    if (!page) {
-      return [`${name}: message has no handbook link`];
-    }
-    if (!existsSync(path.join(root, page))) {
-      return [`${name}: ${page} does not exist`];
-    }
-    return anchor && !headingSlugs(path.join(root, page)).has(anchor)
-      ? [`${name}: ${page}#${anchor} has no such heading`]
-      : [];
-  });
 
 let matrixRoot: string;
 let previousCwd: string;

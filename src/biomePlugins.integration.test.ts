@@ -13,7 +13,10 @@ import path from "node:path";
 import process from "node:process";
 import { afterEach, describe, expect, it } from "vitest";
 import { generateProject } from "./generator.js";
-import { getBiomePluginMessages } from "./templates/biome.js";
+import {
+  getBiomePluginMessages,
+  HANDBOOK_BUILTIN_RULES,
+} from "./templates/biome.js";
 import type { ProjectAnswers } from "./types.js";
 import { validateProjectAnswers } from "./validateAnswers.js";
 
@@ -96,20 +99,16 @@ const lint = (root: string, ...files: string[]): Finding[] =>
 
 const handbookFindings = (findings: Finding[]) =>
   findings.filter(
-    (finding) => finding.rule === "plugin" || finding.rule.endsWith("noEnum"),
+    (finding) =>
+      finding.rule === "plugin" ||
+      finding.rule === "lint/style/noEnum" ||
+      (HANDBOOK_BUILTIN_RULES as readonly string[]).includes(finding.rule),
   );
 
 const messageFor = (start: string): string =>
   getBiomePluginMessages().find((message) =>
     message.startsWith(start),
   ) as string;
-
-const byLocation = (
-  a: { at: string; message: string },
-  b: { at: string; message: string },
-) =>
-  a.at.localeCompare(b.at, "en", { numeric: true }) ||
-  a.message.localeCompare(b.message);
 
 describe("Biome handbook plugins", () => {
   it.each([
@@ -133,109 +132,57 @@ describe("Biome handbook plugins", () => {
       );
 
       expect(handbookFindings(lint(root))).toEqual([]);
+
+      const format = spawnSync(biomeBin, ["format", "biome.json"], {
+        cwd: root,
+        encoding: "utf-8",
+      });
+      expect(format.status, `${format.stdout}${format.stderr}`).toBe(0);
     },
   );
 
-  it("catch each rule, and leave the handbook's own patterns alone", async () => {
-    const root = await generate(answers());
+  it("scope Biome's own import and barrel rules to src/, minus generated CMS files", async () => {
+    const root = await generate(answers({ cms: "sanity" }));
     writeFiles(root, {
-      "src/components/Bad/Bad.component.tsx": [
-        'import classNames from "classnames";',
-        'import type { FC } from "react";',
-        'import { helper } from "../../utils/helper";',
-        'import styles from "./Bad.module.css";',
-        "export function Bad() { return null; }",
-        "export const Typed: FC = () => null;",
-        "export const Conditional = ({ isOpen }: { isOpen: boolean }) => {",
-        "  const tmp = isOpen && styles.open;",
-        "  const temperature = classNames(styles.menu, { [styles.open]: isOpen });",
-        "  return <div className={classNames(tmp, temperature, helper)} />;",
-        "};",
-        'enum Color { Red = "red" }',
-        "export const red = Color.Red;",
-        "export function* sequence() { yield 1; }",
-        "class StrayFactory extends BaseFactory<string> {}",
-        "export const stray = new StrayFactory();",
-        "",
-      ].join("\n"),
-      "src/components/Bad/Bad.module.css": [
-        ".menu {",
-        "  margin-top: 4px;",
-        "  scroll-margin-top: 8px;",
-        "",
-        "  @media (width >= 800px) {",
-        "    color: red;",
-        "  }",
-        "}",
-        "",
-        "@media (width >= 1120px) {",
-        "  .menu {",
-        "    color: blue;",
-        "  }",
-        "}",
-        "",
-        "@custom-media --wide (width >= 800px);",
-        "",
-      ].join("\n"),
-      "src/components/Bad/Bad.po.tsx":
-        'import { screen } from "@testing-library/react";\nexport const find = () => screen.getByTestId("rhBad");\n',
-      "src/components/Bad/Bad.spec.tsx": [
-        'import { useThingQuery } from "src/hooks/queries/useThingQuery";',
-        'jest.mock("src/hooks/queries/useThingQuery");',
-        "jest.mocked(useThingQuery);",
-        'jest.mock("src/api/urls");',
-        "jest.mocked(fetch);",
-        "",
-      ].join("\n"),
-      "src/components/Bad/index.ts":
-        'export { Bad } from "src/components/Bad/Bad.component";\n',
-      "src/hooks/queries/useThingQuery.spec.ts":
-        'describe("useThingQuery", () => {});\n',
-      "src/tests/factories/Kept.factory.ts":
-        "export class KeptFactory extends BaseFactory<string> {}\n",
+      "scripts/probe.ts": 'export { probe } from "../src/probe";\n',
+      "src/components/Probe/index.ts":
+        'export { Probe } from "src/components/Probe/Probe.component";\n',
+      "src/components/Probe/Probe.component.tsx":
+        'import { helper } from "../helper";\nexport const Probe = () => helper;\n',
+      "src/sanity/types.ts": 'export * from "../generated";\n',
     });
 
-    const findings = handbookFindings(lint(root, "src"))
-      .map(({ file, line, message, rule }) => ({
-        at: `${file}:${line}`,
-        message: rule === "plugin" ? message : rule,
-      }))
-      .sort(byLocation);
-
-    expect(findings).toEqual(
-      [
-        ["src/components/Bad/Bad.component.tsx:3", messageFor("Import with")],
-        ["src/components/Bad/Bad.component.tsx:5", messageFor("Use an arrow")],
-        ["src/components/Bad/Bad.component.tsx:6", messageFor("Type props")],
-        [
-          "src/components/Bad/Bad.component.tsx:8",
-          messageFor("Combine classes"),
-        ],
-        ["src/components/Bad/Bad.component.tsx:8", messageFor("Name what")],
-        ["src/components/Bad/Bad.component.tsx:12", "lint/style/noEnum"],
-        [
-          "src/components/Bad/Bad.component.tsx:15",
-          messageFor("Factories live"),
-        ],
-        [
-          "src/components/Bad/Bad.module.css:2",
-          messageFor("Don't use margin-top"),
-        ],
-        ["src/components/Bad/Bad.module.css:10", messageFor("Nest @media")],
-        ["src/components/Bad/Bad.module.css:16", messageFor("Use range media")],
-        ["src/components/Bad/Bad.po.tsx:2", messageFor("Page objects")],
-        ["src/components/Bad/Bad.spec.tsx:2", messageFor("Mock src/api/urls")],
-        ["src/components/Bad/Bad.spec.tsx:3", messageFor("Mock src/api/urls")],
-        ["src/components/Bad/index.ts:1", messageFor("Don't re-export")],
-        [
-          "src/hooks/queries/useThingQuery.spec.ts:1",
-          messageFor("Don't write specs"),
-        ],
-      ]
-        .map(([at, message]) => ({ at, message }))
-        .sort(byLocation),
-    );
+    expect(
+      handbookFindings(lint(root))
+        .map(({ file, line, rule }) => `${file}:${line} ${rule}`)
+        .sort(),
+    ).toEqual([
+      "src/components/Probe/Probe.component.tsx:1 lint/style/noRestrictedImports",
+      "src/components/Probe/index.ts:1 lint/performance/noBarrelFile",
+    ]);
   });
+
+  it.each([
+    ["Jest", "jest"],
+    ["Vitest", "vitest"],
+  ] as const)(
+    "pass the cases the project ships, with %s",
+    async (_, testRunner) => {
+      const root = await generate(answers({ testRunner }));
+      mkdirSync(path.join(root, "node_modules/.bin"), { recursive: true });
+      symlinkSync(biomeBin, path.join(root, "node_modules/.bin/biome"));
+
+      const result = spawnSync(
+        process.execPath,
+        ["--test", "tools/biome/plugins/plugin-cases.mjs"],
+        { cwd: root, encoding: "utf-8" },
+      );
+
+      expect(result.stdout).toMatch(/^ℹ pass [1-9]\d*$/m);
+      expect(result.stdout, result.stdout).toMatch(/^ℹ fail 0$/m);
+      expect(result.status).toBe(0);
+    },
+  );
 });
 
 describe("lint-handbook-edit.mjs", () => {

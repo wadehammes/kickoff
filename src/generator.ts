@@ -21,6 +21,7 @@ import {
 import { sortImports } from "./templates/imports.js";
 import {
   type AgentHookScriptName,
+  BIOME_PLUGIN_TEST,
   getAgentHookScriptContent,
   getAgentsMd,
   getApiHelpers,
@@ -45,6 +46,7 @@ import {
   getBasePageObject,
   getBiomeConfig,
   getBiomePluginFiles,
+  getBiomePluginTest,
   getBrandMd,
   getBrowserslistrc,
   getButtonComponent,
@@ -469,6 +471,7 @@ const writeProject = async (
   for (const plugin of getBiomePluginFiles(a)) {
     await write(plugin.path, plugin.content);
   }
+  await write(BIOME_PLUGIN_TEST, getBiomePluginTest(a));
   await write("stylelint.config.mjs", getStylelintConfig());
   await write("postcss.config.json", getPostcssConfig());
   // Detect running Node and pnpm versions to write into .tool-versions

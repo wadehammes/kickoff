@@ -184,12 +184,12 @@ ${cms.docs.readmePreview}
     a.agentTooling === "cursor"
       ? `## Agent hooks (Cursor)
 
-This project includes **Cursor** hooks under **\`.cursor/\`** (\`hooks.json\`, \`hooks/*.sh\`, \`rules/handbook.mdc\`, \`commands/handbook-review.md\`). Biome checks the handbook rules a pattern can match (plugins in \`tools/biome/plugins/\`), and a hook runs it on every file an agent edits. The other hooks block added comments, steer new components through \`pnpm scaffold\`, and nudge handbook sync. The \`stop\` hook runs \`session-stop-checks.sh\` (handbook drift and \`pnpm lint:all\` in one follow-up; dedupe state under \`.cursor/hooks-state/\`). Requires \`bash\`, \`jq\`, \`git\`, \`node\`, and \`pnpm\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.cursor/hooks/README.md\`**.
+This project includes **Cursor** hooks under **\`.cursor/\`** (\`hooks.json\`, \`hooks/*.sh\`, \`rules/handbook.mdc\`, \`commands/handbook-review.md\`). Biome plugins in \`tools/biome/plugins/\` check most handbook rules, and a hook runs them on every agent edit. Other hooks block added comments, steer new components through \`pnpm scaffold\`, and nudge handbook sync. The \`stop\` hook runs \`session-stop-checks.sh\` (handbook drift and \`pnpm lint:all\` in one follow-up). Requires \`bash\`, \`jq\`, \`git\`, \`node\`, and \`pnpm\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.cursor/hooks/README.md\`**.
 
 `
       : `## Agent hooks (Claude Code)
 
-This project includes **Claude Code** hooks under **\`.claude/\`** (\`settings.json\`, \`hooks/*.sh\`, \`commands/handbook-review.md\`). Biome checks the handbook rules a pattern can match (plugins in \`tools/biome/plugins/\`), and a hook runs it on every file Claude edits. The other hooks block added comments, steer new components through \`pnpm scaffold\`, and nudge handbook sync.${a.includeClaudePipeline ? " A **quality gate** Stop hook runs the CI checks before Claude finishes, and `settings.json` pre-allows package scripts and `claude/*` pushes for headless sessions." : ""} Requires \`bash\`, \`jq\`, \`git\`, and \`node\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.claude/hooks/README.md\`**.
+This project includes **Claude Code** hooks under **\`.claude/\`** (\`settings.json\`, \`hooks/*.sh\`, \`commands/handbook-review.md\`). Biome plugins in \`tools/biome/plugins/\` check most handbook rules, and a hook runs them on every Claude edit. Other hooks block added comments, steer new components through \`pnpm scaffold\`, and nudge handbook sync.${a.includeClaudePipeline ? " A **quality gate** Stop hook runs the CI checks before Claude finishes, and `settings.json` pre-allows package scripts and `claude/*` pushes for headless sessions." : ""} Requires \`bash\`, \`jq\`, \`git\`, and \`node\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.claude/hooks/README.md\`**.
 
 `;
 
@@ -1059,12 +1059,12 @@ export const getHandbookPlatform = (a: ProjectAnswers): string => {
     a.agentTooling === "cursor"
       ? `## Agent hooks (Cursor)
 
-This project includes **Cursor** hooks under **\`.cursor/\`** (\`hooks.json\`, \`hooks/*.sh\`, \`rules/handbook.mdc\`, \`commands/handbook-review.md\`). Biome checks the handbook rules a pattern can match (plugins in \`tools/biome/plugins/\`), and a hook runs it on every file an agent edits. The other hooks block added comments, steer new components through \`pnpm scaffold\`, and nudge handbook sync. The \`stop\` hook runs \`session-stop-checks.sh\` (handbook drift and \`pnpm lint:all\` in one follow-up; dedupe state under \`.cursor/hooks-state/\`). Requires \`bash\`, \`jq\`, \`git\`, \`node\`, and \`pnpm\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.cursor/hooks/README.md\`**.
+This project includes **Cursor** hooks under **\`.cursor/\`** (\`hooks.json\`, \`hooks/*.sh\`, \`rules/handbook.mdc\`, \`commands/handbook-review.md\`). Biome plugins in \`tools/biome/plugins/\` check most handbook rules, and a hook runs them on every agent edit. Other hooks block added comments, steer new components through \`pnpm scaffold\`, and nudge handbook sync. The \`stop\` hook runs \`session-stop-checks.sh\` (handbook drift and \`pnpm lint:all\` in one follow-up). Requires \`bash\`, \`jq\`, \`git\`, \`node\`, and \`pnpm\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.cursor/hooks/README.md\`**.
 
 `
       : `## Agent hooks (Claude Code)
 
-This project includes **Claude Code** hooks under **\`.claude/\`** (\`settings.json\`, \`hooks/*.sh\`, \`commands/handbook-review.md\`). Biome checks the handbook rules a pattern can match (plugins in \`tools/biome/plugins/\`), and a hook runs it on every file Claude edits. The other hooks block added comments, steer new components through \`pnpm scaffold\`, and nudge handbook sync. Requires \`bash\`, \`jq\`, \`git\`, and \`node\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.claude/hooks/README.md\`**.
+This project includes **Claude Code** hooks under **\`.claude/\`** (\`settings.json\`, \`hooks/*.sh\`, \`commands/handbook-review.md\`). Biome plugins in \`tools/biome/plugins/\` check most handbook rules, and a hook runs them on every Claude edit. Other hooks block added comments, steer new components through \`pnpm scaffold\`, and nudge handbook sync. Requires \`bash\`, \`jq\`, \`git\`, and \`node\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.claude/hooks/README.md\`**.
 
 `;
 
@@ -1110,6 +1110,7 @@ Run **\`pnpm lint:all\`** locally for the same checks as a full pre-push pass (\
 | \`pnpm knip\` / \`pnpm knip:ci\` | Dead-code / unused export analysis ([knip.json](../../knip.json)). |
 | \`pnpm next:upgrade\` / \`pnpm next:agents-md\` | Official Next.js codemods: upgrade, and refresh the docs index in \`docs/nextjs.md\` (see **Upgrading Next.js**). |
 | \`pnpm test:ci\` | ${getTestRunner(a).name} (CI-style). |
+| \`pnpm test:biome-plugins\` | Each handbook plugin's flag and allow cases. |
 | \`pnpm test:file <path>\` | Run the specs that match a path or name. |
 ${usesPlaywright(a) ? "| `pnpm test:e2e` | Playwright (`e2e/`) against `BASE_URL`. |\n" : ""}${a.includeClaudePipeline ? "| `pnpm typecheck` | TypeScript check for Vercel Deployment Checks. |\n" : ""}| \`pnpm scaffold\` | New component folder under \`src/components/\` (see [components.md](components.md)). |
 ${scriptRowsExtra}

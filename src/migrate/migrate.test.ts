@@ -192,6 +192,28 @@ describe("migrations", () => {
     expect(unknown).toEqual([]);
   });
 
+  it("add the Biome plugin test script to package.json once", () => {
+    const step = MIGRATIONS.find((migration) => migration.version === "1.7.0")
+      ?.steps(answers())
+      .find(
+        (candidate) =>
+          candidate.kind === "transform" && candidate.path === "package.json",
+      );
+    if (step?.kind !== "transform") {
+      throw new Error("1.7.0 has no package.json transform");
+    }
+
+    const added = step.apply(
+      '{\n  "name": "site",\n  "scripts": {\n    "dev": "next dev"\n  }\n}\n',
+    );
+
+    expect(added).toBe(
+      '{\n  "name": "site",\n  "scripts": {\n    "test:biome-plugins": "node --test tools/biome/plugins/plugin-cases.mjs",\n    "dev": "next dev"\n  }\n}\n',
+    );
+    expect(step.apply(added as string)).toBe(added);
+    expect(step.apply('{ "name": "site" }\n')).toBeUndefined();
+  });
+
   it("only remove files kickoff no longer writes", async () => {
     for (const a of [answers(), answers({ agentTooling: "claude" })]) {
       const rendered = await renderProject(a);

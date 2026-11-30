@@ -35,6 +35,7 @@ import {
 const SCAFFOLD_CHECKS = [
   "tsc:ci",
   "lint:ci",
+  "test:biome-plugins",
   "lint:css",
   "test:ci",
   "knip:ci",

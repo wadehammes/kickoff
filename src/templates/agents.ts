@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { ProjectAnswers } from "../types.js";
-import { BIOME_PLUGIN_DIR } from "./biome.js";
+import { BIOME_PLUGIN_DIR, BIOME_PLUGIN_TEST } from "./biome.js";
 import { getCms, listGeneratedPaths, usesCms } from "./cms/index.js";
 import type { CmsAdapter } from "./cms/types.js";
 import { getAgentDir, getBaseBranch } from "./config.js";
@@ -825,9 +825,9 @@ const getCommandsSection = (dir: string): string => `## Commands
 
 const getBiomeRulesSection = (): string => `## Handbook rules in Biome
 
-Most handbook rules a pattern can match live in Biome, not in these hooks: \`noEnum\` in \`biome.json\`, and one GritQL plugin per rule in [\`${BIOME_PLUGIN_DIR}/\`](../../${BIOME_PLUGIN_DIR}/). They run in the editor, in \`pnpm lint\`, and in CI, so code a person writes gets the same checks. \`${LINT_HANDBOOK_EDIT_HOOK}\` makes sure an agent hears about a break as soon as it makes one.
+Most handbook rules a pattern can match live in Biome, not in these hooks: its own \`noEnum\`, \`noRestrictedImports\` (no \`../\`), and \`noBarrelFile\` in \`biome.json\`, and one GritQL plugin per rule Biome doesn't ship in [\`${BIOME_PLUGIN_DIR}/\`](../../${BIOME_PLUGIN_DIR}/). They run in the editor, in \`pnpm lint\`, and in CI, so code a person writes gets the same checks. \`${LINT_HANDBOOK_EDIT_HOOK}\` makes sure an agent hears about a break as soon as it makes one.
 
-To add a rule, add a \`.grit\` file to \`${BIOME_PLUGIN_DIR}/\` with a message that ends with \`See docs/handbook/<page>.md#<section>.\`, list it under \`plugins\` in \`biome.json\`, and make sure that section of the handbook states the rule. Keep regexes capture-free, like \`(?:…)\`; a capture group crashes the plugin.
+To add a rule, add a \`.grit\` file to \`${BIOME_PLUGIN_DIR}/\` with a message that ends with \`See docs/handbook/<page>.md#<section>.\`, list it in \`biome.json\` (under an override's \`plugins\` with \`includes\` to scope it), add code it must flag and code it must allow to \`${BIOME_PLUGIN_TEST}\`, and make sure that section of the handbook states the rule. \`pnpm test:biome-plugins\` runs those cases, in CI too. Keep regexes capture-free, like \`(?:…)\`; a capture group crashes the plugin.
 `;
 
 export const getCursorHooksReadme = (): string => {
