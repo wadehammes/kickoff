@@ -292,3 +292,105 @@ describe("lint-handbook-edit.mjs", () => {
     ).toBe("");
   });
 });
+
+describe("format-biome.mjs", () => {
+  const unformatted = "export const total = (a:number,b:number)=>a+b\n";
+  const formatted = "export const total = (a: number, b: number) => a + b;\n";
+
+  const runHook = (
+    root: string,
+    tooling: "claude" | "cursor",
+    phase: "edit" | "stop",
+    input: Record<string, unknown> = {},
+  ) =>
+    spawnSync(path.join(root, `.${tooling}/hooks/format-biome.mjs`), [phase], {
+      cwd: root,
+      encoding: "utf-8",
+      env: { ...process.env, CLAUDE_PROJECT_DIR: root },
+      input: JSON.stringify(input),
+    }).stdout;
+
+  const committed = async (a: ProjectAnswers, withBiome = true) => {
+    const root = await generate(a);
+    if (withBiome) {
+      mkdirSync(path.join(root, "node_modules/.bin"), { recursive: true });
+      symlinkSync(biomeBin, path.join(root, "node_modules/.bin/biome"));
+    }
+    const git = (...args: string[]) =>
+      spawnSync(
+        "git",
+        [
+          "-c",
+          "user.name=kickoff",
+          "-c",
+          "user.email=kickoff@example.com",
+          ...args,
+        ],
+        { cwd: root },
+      );
+    git("init", "-q");
+    git("add", "-A");
+    git("commit", "-qm", "init", "--no-verify");
+    return root;
+  };
+
+  const read = (root: string, file: string) =>
+    readFileSync(path.join(root, file), "utf-8");
+
+  it("formats the file an agent edited, and only that file", async () => {
+    const root = await committed(answers({ agentTooling: "claude" }));
+    writeFiles(root, {
+      "src/utils/other.helpers.ts": unformatted,
+      "src/utils/sum.helpers.ts": unformatted,
+    });
+
+    expect(
+      runHook(root, "claude", "edit", {
+        tool_input: { file_path: path.join(root, "src/utils/sum.helpers.ts") },
+      }),
+    ).toBe("");
+    expect(read(root, "src/utils/sum.helpers.ts")).toBe(formatted);
+    expect(read(root, "src/utils/other.helpers.ts")).toBe(unformatted);
+  });
+
+  it("formats every changed file at stop and asks Claude to keep it, once", async () => {
+    const root = await committed(answers({ agentTooling: "claude" }));
+    writeFiles(root, {
+      "docs/notes.md": "a  b\n",
+      "src/utils/sum.helpers.ts": unformatted,
+    });
+
+    const output = JSON.parse(runHook(root, "claude", "stop")) as {
+      decision: string;
+      reason: string;
+    };
+
+    expect(output.decision).toBe("block");
+    expect(output.reason).toContain("src/utils/sum.helpers.ts");
+    expect(output.reason).not.toContain("docs/notes.md");
+    expect(read(root, "src/utils/sum.helpers.ts")).toBe(formatted);
+    expect(runHook(root, "claude", "stop")).toBe("");
+
+    writeFiles(root, { "src/utils/sum.helpers.ts": unformatted });
+    expect(runHook(root, "claude", "stop", { stop_hook_active: true })).toBe(
+      "",
+    );
+  });
+
+  it("gives Cursor the formatted files as a follow-up", async () => {
+    const root = await committed(answers());
+    writeFiles(root, { "src/styles/extra.css": ".a{color:red}\n" });
+
+    expect(JSON.parse(runHook(root, "cursor", "stop"))).toEqual({
+      followup_message: expect.stringContaining("src/styles/extra.css"),
+    });
+  });
+
+  it("stays quiet when the project has no Biome installed", async () => {
+    const root = await committed(answers({ agentTooling: "claude" }), false);
+    writeFiles(root, { "src/utils/sum.helpers.ts": unformatted });
+
+    expect(runHook(root, "claude", "stop")).toBe("");
+    expect(read(root, "src/utils/sum.helpers.ts")).toBe(unformatted);
+  });
+});

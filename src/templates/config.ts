@@ -370,7 +370,13 @@ export const getBiomeConfig = (a: ProjectAnswers): string => {
     "enabled": true,
     "rules": {
       "preset": "recommended",
-      "a11y": { "noSvgWithoutTitle": "off" },
+      "a11y": {
+        "noNoninteractiveElementInteractions": "error",
+        "noStaticElementInteractions": "error",
+        "noSvgWithoutTitle": "off",
+        "useFocusableInteractive": "error",
+        "useSemanticElements": "error"
+      },
       "complexity": {
         "noImportantStyles": "warn",
         "noForEach": "off"
@@ -381,8 +387,17 @@ export const getBiomeConfig = (a: ProjectAnswers): string => {
         "noUnusedImports": "error",
         "noUnknownProperty": "error"
       },
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error",
+        "noTanstackQueryRestDestructuring": "error",
+        "noTanstackQueryVoidQueryFn": "error",
+        "useExhaustiveSwitchCases": "error",
+        "useTanstackQueryStableQueryClient": "error"
+      },
       "security": { "noDangerouslySetInnerHtml": "warn" },
       "style": {
+        "useReactFunctionComponents": "error",
         "useLiteralEnumMembers": "off",
         "noParameterAssign": "error",
         "useAsConstAssertion": "error",
@@ -396,7 +411,15 @@ export const getBiomeConfig = (a: ProjectAnswers): string => {
         "noUselessElse": "error",
         "noEnum": "error"
       },
-      "suspicious": { "noArrayIndexKey": "off" }
+      "suspicious": {
+        "noArrayIndexKey": "off",
+        "noConditionalExpect": "error",
+        "noExplicitAny": "error",
+        "noFocusedTests": "error",
+        "noLeakedRender": "error",
+        "noSkippedTests": "error",
+        "useExpect": "error"
+      }
     },
     "includes": [
       "**/*.ts",

@@ -33,6 +33,16 @@ const HANDBOOK_RULES = new Set([
   "lint/style/noRestrictedImports",
   "lint/performance/noBarrelFile",
   "lint/performance/noReExportAll",
+  "lint/suspicious/noLeakedRender",
+  "lint/suspicious/noExplicitAny",
+  "lint/suspicious/useExpect",
+  "lint/suspicious/noConditionalExpect",
+  "lint/suspicious/noFocusedTests",
+  "lint/suspicious/noSkippedTests",
+  "lint/a11y/useSemanticElements",
+  "lint/a11y/useFocusableInteractive",
+  "lint/a11y/noStaticElementInteractions",
+  "lint/a11y/noNoninteractiveElementInteractions",
 ]);
 
 const readPayload = () => {

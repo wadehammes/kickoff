@@ -331,8 +331,8 @@ describe("migrations", () => {
     );
     // Files that already match kickoff's copy never get markers.
     expect(plan.conflicts).toEqual([]);
-    expect(plan.tasks).toHaveLength(2);
-    expect(plan.tasks.at(-1)).toContain("Run `pnpm lint`");
+    expect(plan.tasks).toHaveLength(3);
+    expect(plan.tasks.at(-1)).toContain("Biome now checks accessible markup");
     expect(existsSync(path.join(root, "tools/biome/plugins"))).toBe(true);
 
     const manifest = readManifest(root);

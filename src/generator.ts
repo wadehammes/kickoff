@@ -22,6 +22,7 @@ import { sortImports } from "./templates/imports.js";
 import {
   type AgentHookScriptName,
   BIOME_PLUGIN_TEST,
+  FORMAT_BIOME_HOOK,
   getAgentHookScriptContent,
   getAgentsMd,
   getApiHelpers,
@@ -98,6 +99,7 @@ import {
   getFieldErrorMessageComponent,
   getFooterComponent,
   getFooterCSS,
+  getFormatBiomeMjs,
   getGitCommitSh,
   getGithooksCommitMsg,
   getGitignore,
@@ -522,6 +524,11 @@ const writeProject = async (
       getLintHandbookEditMjs("cursor"),
       { executable: true },
     );
+    await write(
+      `.cursor/hooks/${FORMAT_BIOME_HOOK}`,
+      getFormatBiomeMjs("cursor"),
+      { executable: true },
+    );
     for (const scriptName of getCursorHookScriptNames(a)) {
       await write(
         `.cursor/hooks/${scriptName}`,
@@ -551,6 +558,11 @@ const writeProject = async (
     await write(
       `.claude/hooks/${LINT_HANDBOOK_EDIT_HOOK}`,
       getLintHandbookEditMjs("claude"),
+      { executable: true },
+    );
+    await write(
+      `.claude/hooks/${FORMAT_BIOME_HOOK}`,
+      getFormatBiomeMjs("claude"),
       { executable: true },
     );
     for (const scriptName of getClaudeHookScriptNames(a)) {

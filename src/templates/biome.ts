@@ -29,6 +29,7 @@ const PROBE_FILES = {
   outsideSrc: "scripts/probe.ts",
   pageObject: "src/components/Probe/Probe.po.tsx",
   plainTs: "src/utils/probe.helpers.ts",
+  queryHook: "src/hooks/queries/useProbeQuery.ts",
   spec: "src/components/Probe/Probe.spec.tsx",
 } as const;
 
@@ -429,6 +430,106 @@ const BIOME_PLUGINS: BiomePlugin[] = [
 } as $query where {
   $filename <: r".*\\.po\\.tsx?",
   ${diagnostic("$query", message)}
+}`,
+  },
+  {
+    allows: () => [
+      [
+        "spec",
+        "const user = userEvent.setup();\nawait user.click(button);",
+        "user.click",
+      ],
+      ["spec", "fireEvent.scroll(window);", "scroll, which userEvent can't do"],
+      ["spec", "fireEvent.load(image);", "load"],
+      ["spec", "fireEvent.drop(zone);", "drag and drop"],
+    ],
+    flags: () => [
+      ["spec", "fireEvent.click(button);", "a click"],
+      [
+        "spec",
+        'fireEvent.change(input, { target: { value: "a" } });',
+        "a change",
+      ],
+      ["spec", "fireEvent.keyDown(input);", "a key"],
+    ],
+    language: "js",
+    message:
+      "Use const user = userEvent.setup() and await user.click(...), not fireEvent. fireEvent is only for events userEvent can't send: drag and drop, scroll, load, and error. See docs/handbook/testing.md#interacting.",
+    name: "js-test-no-fire-event",
+    pattern: (message) => `\`fireEvent.$method($...)\` as $call where {
+  $filename <: r".*\\.(?:spec|test)\\.tsx?",
+  not $method <: r"(?:drop|dragOver|dragEnter|dragLeave|dragStart|dragEnd|scroll|load|error)",
+  ${diagnostic("$call", message)}
+}`,
+  },
+  {
+    allows: () => [
+      ["spec", "const user = userEvent.setup();", "userEvent.setup"],
+      ["spec", 'await user.type(input, "hello");', "a call on the user"],
+    ],
+    flags: () => [
+      ["spec", "await userEvent.click(button);", "userEvent.click"],
+      ["spec", 'await userEvent.type(input, "hello");', "userEvent.type"],
+    ],
+    language: "js",
+    message:
+      "Create const user = userEvent.setup() in the test and call user.click(...), not userEvent.click(...). See docs/handbook/testing.md#interacting.",
+    name: "js-test-no-direct-user-event",
+    pattern: (message) => `\`userEvent.$method($...)\` as $call where {
+  $filename <: r".*\\.(?:spec|test)\\.tsx?",
+  not $method <: \`setup\`,
+  ${diagnostic("$call", message)}
+}`,
+  },
+  {
+    allows: () => [
+      [
+        "queryHook",
+        "export const useProbeQuery = () =>\n  useQuery({ queryFn: getProbe, queryKey: probeKeys.all });",
+        "a query hook file",
+      ],
+      [
+        "component",
+        "export const Probe = () => {\n  const { data } = useProbeQuery();\n\n  return data;\n};",
+        "a component calling the named hook",
+      ],
+      [
+        "component",
+        "export const Refresh = () => {\n  const queryClient = useQueryClient();\n\n  return queryClient;\n};",
+        "useQueryClient",
+      ],
+    ],
+    flags: () => [
+      [
+        "component",
+        'export const Inline = () => {\n  const { data } = useQuery({ queryFn: getProbe, queryKey: ["probe"] });\n\n  return data;\n};',
+        "useQuery in a component",
+      ],
+      [
+        "component",
+        "export const Save = () => {\n  const save = useMutation({ mutationFn: saveProbe });\n\n  return save;\n};",
+        "useMutation in a component",
+      ],
+      [
+        "component",
+        'export const Typed = () => useSuspenseQuery<number>({ queryFn: getProbe, queryKey: ["probe"] });',
+        "useSuspenseQuery with a type argument",
+      ],
+      [
+        "plainTs",
+        "export const probes = () => useQueries({ queries: [] });",
+        "useQueries in a util",
+      ],
+    ],
+    includes: [...APP_SOURCE, "!src/hooks/**"],
+    language: "js",
+    message:
+      "Call useQuery and useMutation only in a hook under src/hooks/queries/ or src/hooks/mutations/, and call that hook from the component. See docs/handbook/react.md#react-query.",
+    name: "js-no-query-hooks-outside-hook-files",
+    pattern: (message) => `JsCallExpression() as $call where {
+  not ${TEST_FILE},
+  $call <: r"(?s)use(?:Suspense)?(?:Infinite)?(?:Query|Queries|Mutation)\\s*(?:<.*?>)?\\s*\\(.*",
+  ${diagnostic("$call", message)}
 }`,
   },
   {

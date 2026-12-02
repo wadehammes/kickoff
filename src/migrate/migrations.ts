@@ -1,4 +1,7 @@
-import { LINT_HANDBOOK_EDIT_HOOK } from "../templates/agents.js";
+import {
+  FORMAT_BIOME_HOOK,
+  LINT_HANDBOOK_EDIT_HOOK,
+} from "../templates/agents.js";
 import { BIOME_PLUGIN_DIR, BIOME_PLUGIN_TEST } from "../templates/biome.js";
 import { getAgentDir } from "../templates/config.js";
 import type { Migration } from "./types.js";
@@ -230,17 +233,31 @@ export const MIGRATIONS: Migration[] = [
   },
   {
     summary:
-      "The handbook covers variants and states in Base UI wrappers, refs on form controls, lists that must match, and icons that follow their control's hover",
-    steps: (a) => [
-      ...["css", "react", "testing"].map((page) => ({
-        kind: "update" as const,
-        path: `docs/handbook/${page}.md`,
-      })),
-      {
-        kind: "update",
-        path: `${getAgentDir(a)}/skills/create-component/SKILL.md`,
-      },
-    ],
+      "Biome formats each agent edit and checks more rules (a11y, `&&` renders, `any`, TanStack Query, promises, and tests), and the handbook covers Base UI variants and states, form control refs, and lists that must match",
+    steps: (a) => {
+      const dir = getAgentDir(a);
+
+      return [
+        { kind: "update", path: "biome.json" },
+        { kind: "create", path: `${BIOME_PLUGIN_DIR}/` },
+        { kind: "create", path: `${dir}/hooks/${FORMAT_BIOME_HOOK}` },
+        { kind: "update", path: `${dir}/hooks/${LINT_HANDBOOK_EDIT_HOOK}` },
+        { kind: "update", path: ".claude/settings.json" },
+        { kind: "update", path: ".cursor/hooks.json" },
+        { kind: "update", path: `${dir}/hooks/README.md` },
+        { kind: "update", path: "README.md" },
+        ...["css", "platform", "react", "testing"].map((page) => ({
+          kind: "update" as const,
+          path: `docs/handbook/${page}.md`,
+        })),
+        { kind: "update", path: `${dir}/skills/create-component/SKILL.md` },
+        {
+          describe:
+            "Run `pnpm lint`. Biome now checks accessible markup, `&&` renders, `any`, TanStack Query, floating promises, `useQuery` outside src/hooks/, `fireEvent`, and tests left on `.only` or `.skip`, so code written before this upgrade may break some. Fix each one, or turn a rule off in biome.json if the project has a reason to.",
+          kind: "task",
+        },
+      ];
+    },
     version: "1.8.0",
   },
 ];
