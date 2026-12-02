@@ -117,14 +117,23 @@ describe("versions", () => {
       "1.5.2",
       "1.6.0",
       "1.7.0",
+      "1.8.0",
     ]);
-    expect(versions("1.5.0")).toEqual(["1.5.1", "1.5.2", "1.6.0", "1.7.0"]);
-    expect(versions("1.5.2")).toEqual(["1.6.0", "1.7.0"]);
+    expect(versions("1.5.0")).toEqual([
+      "1.5.1",
+      "1.5.2",
+      "1.6.0",
+      "1.7.0",
+      "1.8.0",
+    ]);
+    expect(versions("1.5.2")).toEqual(["1.6.0", "1.7.0", "1.8.0"]);
     expect(
       pendingMigrations("1.4.0", "1.5.1").map((migration) => migration.version),
     ).toEqual(["1.5.0", "1.5.1"]);
-    expect(versions("1.6.0")).toEqual(["1.7.0"]);
-    expect(versions("1.7.0")).toEqual([]);
+    expect(versions("1.6.0")).toEqual(["1.7.0", "1.8.0"]);
+    expect(versions("1.7.0")).toEqual(["1.8.0"]);
+    expect(versions("1.7.1")).toEqual(["1.8.0"]);
+    expect(versions("1.8.0")).toEqual([]);
   });
 
   it("lists each release once, in order", () => {

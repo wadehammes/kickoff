@@ -757,6 +757,22 @@ We favor plain functions with typed props—no \`React.FC\`—and explicit condi
 
 Headless UI comes from **[Base UI](https://base-ui.com/react/overview/quick-start)** (\`@base-ui/react\`). Import from package subpaths; style with CSS Modules and \`data-*\` state attributes. Add \`src/ui/<Name>/\` only when shared CSS or behavior is needed beyond what Base UI provides. Mark wrappers \`"use client"\`.
 
+### Variants are classes, states are data attributes
+
+In a \`src/ui/\` wrapper, a variant prop picks a class with \`styles[variant]\`, like \`styles[size]\`. A state the control is in, like disabled or invalid, is a \`data-*\` attribute, the way Base UI sets \`data-checked\` and \`data-disabled\`, and the CSS selects it with \`&[data-disabled]\`.
+
+\`\`\`tsx
+// ✅
+<span className={classNames(styles.badge, styles[size])} data-disabled={disabled ? "" : undefined} />
+
+// ❌ a variant as a data attribute
+<span className={styles.badge} data-size={size} />
+\`\`\`
+
+### Form controls take a ref
+
+A control that goes in a form, like a switch or a select, takes \`ref\` as a prop (React 19 passes it like any other) and hands it to the part the user focuses. react-hook-form uses it to focus the first field with an error, and so does \`Controller\`'s \`field.ref\`. Add a spec that calling \`focus()\` on the ref focuses the control. When a group holds the value, like a radio group, the group takes the ref and passes it to Base UI's \`inputRef\`.
+
 ## Large components and state
 
 - **Extract state into a custom hook when a component has many state items.** If a component uses several \`useState\`/\`useEffect\` calls and many derived values, move that logic into a dedicated hook (e.g. \`useMyComponentState\`) in the same folder. The hook should accept the minimal props/data it needs and return a single object. The main component file stays focused on composition and JSX.
@@ -811,6 +827,7 @@ Place the CSS module next to the component, e.g. \`MyComponent.component.tsx\` a
 - **Custom properties**: Prefer variables from the global design system. All design tokens live in \`src/styles/variables.css\`, imported by \`globals.css\`. Semantic tokens include **\`--color-toast-*\`**, **\`--toast-width\`**, and **\`--toast-offset\`** for Base UI toasts (\`ToastHost\` / \`appToast\`). If you need to inject a custom property at render time (inline \`style={{ "--foo": value }}\`), declare it in the same file as \`--foo: initial;\` so Stylelint recognizes it.
 - **Runtime font variables**: Next.js \`localFont\` injects font variables via a class on \`<html>\` at runtime. Do not declare them in CSS. Register them in \`src/styles/runtime-variables.json\` for Stylelint.
 - **Modern features**: Use \`color-mix()\`, \`clamp()\` where they simplify code. Keep styles DRY.
+- **A part that follows its control**: To change an icon when the link or button around it is hovered, nest \`:is(a, button:not(:disabled)):hover &\` in the icon's rule, instead of a hover class passed down from the parent.
 
 ## Mobile-first
 
@@ -866,6 +883,8 @@ For a bug, the failing test proves you reproduced it and keeps it from coming ba
 - **Per-component page object**: In \`<Name>.po.tsx\`, define a class that extends \`BasePageObject\`, sets \`testId = "rh<ComponentName>"\`, implements \`render<Name>()\` using the custom \`render\` from test-utils, and holds test data and setup (factories, \`${runner.mock}.resetAllMocks()\`, mock implementations). No \`screen\` queries in the PO.
 - **Tests**: In \`<Name>.spec.tsx\`, import **\`describe\`**, **\`it\`**, **\`expect\`**, **\`beforeEach\`** from **\`${runner.globals}\`**. Matchers: **\`@testing-library/jest-dom/${usesVitest(a) ? "vitest" : "jest-globals"}\`** in [\`${runner.setupDir}/setupTests.ts\`](../../${runner.setupDir}/setupTests.ts). Instantiate the page object in \`beforeEach\`, then query the DOM with **\`screen\`** / **\`userEvent\`** (e.g. \`expect(screen.getByTestId(po.testId)).toBeInTheDocument()\`).
 - **Custom render**: Always use the \`render\` from \`src/tests/test-utils.tsx\`. It wraps the tree with the same providers as the app.
+
+When two lists have to agree, like an icon map and the icon files it loads, test that they match in the component's spec. Compare the whole lists with \`toEqual\`, so a failure shows what's missing.
 
 ## Test data
 
