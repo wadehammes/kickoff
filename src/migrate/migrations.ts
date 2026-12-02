@@ -260,4 +260,10 @@ export const MIGRATIONS: Migration[] = [
     },
     version: "1.8.0",
   },
+  {
+    summary:
+      "`make release` finds the release run right away, instead of waiting on GitHub's filtered run search",
+    steps: () => [{ kind: "update", path: "scripts/watch-release.sh" }],
+    version: "1.8.1",
+  },
 ];

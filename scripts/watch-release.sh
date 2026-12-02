@@ -27,12 +27,15 @@ fi
 
 # GitHub creates the run asynchronously after the push, so poll until it shows up.
 # Match the tagged commit too: a tag that was deleted and pushed again still has
-# its older runs, and those carry the same tag name.
+# its older runs, and those carry the same tag name. Filter the plain list here:
+# GitHub's --branch and --commit search can lag minutes behind a new run.
 sha="$(git rev-parse "${tag}^{commit}")"
 run_id=""
 for _ in $(seq 1 30); do
-	run_id="$(gh run list --repo "${repo}" --workflow=release.yml --branch "${tag}" --commit "${sha}" \
-		--limit 1 --json databaseId --jq '.[0].databaseId // empty' 2>/dev/null || true)"
+	run_id="$(gh run list --repo "${repo}" --workflow=release.yml --limit 20 \
+		--json databaseId,headBranch,headSha \
+		--jq "map(select(.headBranch == \"${tag}\" and .headSha == \"${sha}\")) | .[0].databaseId // empty" \
+		2>/dev/null || true)"
 	[[ -n "${run_id}" ]] && break
 	sleep 2
 done

@@ -27,7 +27,13 @@ describe("kickoff's release", () => {
 
   it("follows the run for the tagged commit, not an older run of the same tag", () => {
     expect(read("scripts/watch-release.sh")).toMatch(
-      /gh run list[^\n]*--commit "\$\{sha\}"/,
+      /\.headSha == \\"\$\{sha\}\\"/,
+    );
+  });
+
+  it("finds the run in the plain list, since GitHub's filtered search lags behind new runs", () => {
+    expect(read("scripts/watch-release.sh")).not.toMatch(
+      /gh run list[^\n]*--(?:branch|commit)/,
     );
   });
 });
