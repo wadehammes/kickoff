@@ -228,4 +228,19 @@ export const MIGRATIONS: Migration[] = [
     },
     version: "1.7.0",
   },
+  {
+    summary:
+      "The handbook covers variants and states in Base UI wrappers, refs on form controls, lists that must match, and icons that follow their control's hover",
+    steps: (a) => [
+      ...["css", "react", "testing"].map((page) => ({
+        kind: "update" as const,
+        path: `docs/handbook/${page}.md`,
+      })),
+      {
+        kind: "update",
+        path: `${getAgentDir(a)}/skills/create-component/SKILL.md`,
+      },
+    ],
+    version: "1.7.2",
+  },
 ];

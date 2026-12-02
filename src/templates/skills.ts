@@ -72,7 +72,7 @@ When two choices both fit, ask the engineer instead of picking.
 ## 2. Build it
 
 1. For a new component, run \`pnpm scaffold <Name>\` (PascalCase). Don't create the folder by hand.
-2. Write the component the way \`react.md\` and \`components.md\` describe: an arrow function with typed props, named and default exports, and a \`data-testid="rh<Name>"\` root.
+2. Write the component the way \`react.md\` and \`components.md\` describe: an arrow function with typed props, named and default exports, and a \`data-testid="rh<Name>"\` root. A control that goes in a form hands its \`ref\` to the part the user focuses.
 3. Style it in \`<Name>.module.css\` the way \`css.md\` describes, with the tokens and recipes in \`DESIGN.md\`. If you have a design file, screenshot, or mockup, match it, and say where you couldn't.
 4. Text a visitor reads goes in \`src/copy/\`, not in the component, written the way \`BRAND.md\` says. While its first line says \`${BRAND_TEMPLATE_MARKER}\`, start new copy with \`[Placeholder]\` and invent no facts.
 ${

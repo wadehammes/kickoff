@@ -243,7 +243,7 @@ describe("kickoff migrate command", () => {
     expect(output()).toContain("## Resolve conflicts");
     expect(output()).toContain("- `docs/handbook/css.md`");
     const manifest = JSON.parse(read(MANIFEST_FILE)) as { version: string };
-    expect(manifest.version).toBe("1.7.0");
+    expect(manifest.version).toBe("1.7.2");
   });
 
   it("reports a bad answers file", async () => {
@@ -276,7 +276,7 @@ describe("kickoff migrate command", () => {
   });
 
   it("says when there's nothing to do", async () => {
-    project({ version: "1.7.0" });
+    project({ version: "1.7.2" });
     expect(await run()).toBeNull();
     expect(errors()).toContain("Already up to date");
   });
