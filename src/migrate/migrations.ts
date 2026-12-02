@@ -241,6 +241,6 @@ export const MIGRATIONS: Migration[] = [
         path: `${getAgentDir(a)}/skills/create-component/SKILL.md`,
       },
     ],
-    version: "1.7.2",
+    version: "1.8.0",
   },
 ];
