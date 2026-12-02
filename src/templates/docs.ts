@@ -184,12 +184,12 @@ ${cms.docs.readmePreview}
     a.agentTooling === "cursor"
       ? `## Agent hooks (Cursor)
 
-This project includes **Cursor** hooks under **\`.cursor/\`** (\`hooks.json\`, \`hooks/*.sh\`, \`rules/handbook.mdc\`, \`commands/handbook-review.md\`). Biome plugins in \`tools/biome/plugins/\` check most handbook rules, and a hook runs them on every agent edit. Other hooks block added comments, steer new components through \`pnpm scaffold\`, and nudge handbook sync. The \`stop\` hook runs \`session-stop-checks.sh\` (handbook drift and \`pnpm lint:all\` in one follow-up). Requires \`bash\`, \`jq\`, \`git\`, \`node\`, and \`pnpm\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.cursor/hooks/README.md\`**.
+This project includes **Cursor** hooks under **\`.cursor/\`** (\`hooks.json\`, \`hooks/*.sh\`, \`rules/handbook.mdc\`, \`commands/handbook-review.md\`). Biome plugins in \`tools/biome/plugins/\` check most handbook rules, and a hook runs them on every agent edit. Another formats each edited file with Biome. Other hooks block added comments, steer new components through \`pnpm scaffold\`, and nudge handbook sync. The \`stop\` hook runs \`session-stop-checks.sh\` (handbook drift and \`pnpm lint:all\` in one follow-up). Requires \`bash\`, \`jq\`, \`git\`, \`node\`, and \`pnpm\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.cursor/hooks/README.md\`**.
 
 `
       : `## Agent hooks (Claude Code)
 
-This project includes **Claude Code** hooks under **\`.claude/\`** (\`settings.json\`, \`hooks/*.sh\`, \`commands/handbook-review.md\`). Biome plugins in \`tools/biome/plugins/\` check most handbook rules, and a hook runs them on every Claude edit. Other hooks block added comments, steer new components through \`pnpm scaffold\`, and nudge handbook sync.${a.includeClaudePipeline ? " A **quality gate** Stop hook runs the CI checks before Claude finishes, and `settings.json` pre-allows package scripts and `claude/*` pushes for headless sessions." : ""} Requires \`bash\`, \`jq\`, \`git\`, and \`node\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.claude/hooks/README.md\`**.
+This project includes **Claude Code** hooks under **\`.claude/\`** (\`settings.json\`, \`hooks/*.sh\`, \`commands/handbook-review.md\`). Biome plugins in \`tools/biome/plugins/\` check most handbook rules, and a hook runs them on every Claude edit. Another formats each edited file with Biome. Other hooks block added comments, steer new components through \`pnpm scaffold\`, and nudge handbook sync.${a.includeClaudePipeline ? " A **quality gate** Stop hook runs the CI checks before Claude finishes, and `settings.json` pre-allows package scripts and `claude/*` pushes for headless sessions." : ""} Requires \`bash\`, \`jq\`, \`git\`, and \`node\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.claude/hooks/README.md\`**.
 
 `;
 
@@ -748,7 +748,7 @@ Read this when you write or change a component's TSX, fetch data with React Quer
 We favor plain functions with typed props—no \`React.FC\`—and explicit conditionals so we never accidentally render a stray \`0\` or \`false\`.
 
 - **Component types**: Do not use \`FC\` or \`React.FC\`. Type props explicitly and let the return type be inferred.
-- **Conditional components**: Use a ternary (\`condition ? <Component /> : null\`) instead of short-circuit (\`condition && <Component />\`) so the render branch is explicit and avoids accidentally rendering falsy values (e.g. \`0\`). Write conditionals as multi-line statement blocks.
+- **Conditional components**: Use a ternary (\`condition ? <Component /> : null\`) instead of short-circuit (\`condition && <Component />\`) so the render branch is explicit and avoids accidentally rendering falsy values (e.g. \`0\`). Write conditionals as multi-line statement blocks. Biome's \`noLeakedRender\` flags a \`&&\` that could render a falsy value.
 - **Multiple or conditional class names**: Use the \`classnames\` package (import as \`classNames\`) instead of template literals or string concatenation. For **conditional** classes, use **object notation**: \`classNames(styles.a, { [styles.active]: isActive })\` — avoid \`isActive && styles.active\` and avoid ternaries that return class strings. For static lists use multiple arguments: \`classNames(styles.a, styles.b)\`. When accepting an optional \`className\` prop: \`classNames(styles.container, className)\`.
 - **Raster images in UI**: Use **\`next/image\`** (\`import Image from "next/image"\`). Avoid bare \`<img>\` for content images unless you have a documented exception. Every \`Image\` needs an \`alt\`.
 - **Links**: Use **\`next/link\`**'s **\`Link\`** for all navigational links—internal paths, external URLs, \`mailto:\`, \`tel:\`, and the like—not a bare \`<a>\` unless you have a rare, documented exception. For new tabs, set \`target\` and \`rel="noopener noreferrer"\`. Do not use Base UI \`Button\` for navigation.
@@ -779,7 +779,7 @@ A control that goes in a form, like a switch or a select, takes \`ref\` as a pro
 
 ## Accessibility
 
-Ship UI that works with a keyboard and a screen reader whenever the design allows.
+Ship UI that works with a keyboard and a screen reader whenever the design allows. Biome's a11y rules catch a click handler on a \`<div>\`, a \`role\` that should be a real element, and an interactive element that can't take focus.
 
 - Use **semantic HTML** first: correct heading levels, \`<button>\` for actions, \`Link\` from \`next/link\` for navigation, lists for list content.
 - **Forms**: Associate every input with a label (\`htmlFor\` / \`id\`) or an accessible name via \`aria-label\` / \`aria-labelledby\`.
@@ -791,7 +791,7 @@ Ship UI that works with a keyboard and a screen reader whenever the design allow
 
 Keep data-fetching hooks in their own files under \`src/hooks/queries/\` and \`src/hooks/mutations/\`. Components should call a named hook and react to \`data\`, \`isLoading\`, and \`isError\`—not own the \`useQuery\` wiring inline.
 
-- **Always create a dedicated query hook file.** Do not inline \`useQuery\` (or \`useMutation\`) in components. Add hooks under \`src/hooks/queries/\` and \`src/hooks/mutations/\`.
+- **Always create a dedicated query hook file.** Do not inline \`useQuery\` (or \`useMutation\`) in components. Add hooks under \`src/hooks/queries/\` and \`src/hooks/mutations/\`. Biome flags a TanStack Query hook called anywhere in \`src/\` outside \`src/hooks/\`.
 - **Hook params must be a single object.** Pass one argument object to the hook instead of multiple positional arguments.
 - **Keep query hooks dumb.** Query files should only call \`useQuery\` / \`useMutation\` with standard options. Do not add side effects or callbacks in the query file.
 - **Handle errors and side effects at the call site.**
@@ -885,6 +885,12 @@ For a bug, the failing test proves you reproduced it and keeps it from coming ba
 - **Custom render**: Always use the \`render\` from \`src/tests/test-utils.tsx\`. It wraps the tree with the same providers as the app.
 
 When two lists have to agree, like an icon map and the icon files it loads, test that they match in the component's spec. Compare the whole lists with \`toEqual\`, so a failure shows what's missing.
+
+## Interacting
+
+Create \`const user = userEvent.setup()\` in the test, then \`await user.click(...)\` or \`await user.type(...)\`. Don't call \`userEvent.click(...)\` directly. Use \`fireEvent\` only for what \`userEvent\` can't send: drag and drop, scroll, load, and error.
+
+Every test asserts with \`expect\`, never inside an \`if\`, and no \`.only\` or \`.skip\` gets committed. Biome checks all of this: two plugins in \`tools/biome/plugins/\`, plus \`useExpect\`, \`noConditionalExpect\`, \`noFocusedTests\`, and \`noSkippedTests\`.
 
 ## Test data
 
@@ -1078,12 +1084,12 @@ export const getHandbookPlatform = (a: ProjectAnswers): string => {
     a.agentTooling === "cursor"
       ? `## Agent hooks (Cursor)
 
-This project includes **Cursor** hooks under **\`.cursor/\`** (\`hooks.json\`, \`hooks/*.sh\`, \`rules/handbook.mdc\`, \`commands/handbook-review.md\`). Biome plugins in \`tools/biome/plugins/\` check most handbook rules, and a hook runs them on every agent edit. Other hooks block added comments, steer new components through \`pnpm scaffold\`, and nudge handbook sync. The \`stop\` hook runs \`session-stop-checks.sh\` (handbook drift and \`pnpm lint:all\` in one follow-up). Requires \`bash\`, \`jq\`, \`git\`, \`node\`, and \`pnpm\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.cursor/hooks/README.md\`**.
+This project includes **Cursor** hooks under **\`.cursor/\`** (\`hooks.json\`, \`hooks/*.sh\`, \`rules/handbook.mdc\`, \`commands/handbook-review.md\`). Biome and its \`tools/biome/plugins/\` check most handbook rules; hooks run them on every agent edit and format the file. Other hooks block added comments, steer new components through \`pnpm scaffold\`, and nudge handbook sync. The \`stop\` hook runs \`session-stop-checks.sh\` (handbook drift and \`pnpm lint:all\` in one follow-up). Requires \`bash\`, \`jq\`, \`git\`, \`node\`, and \`pnpm\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.cursor/hooks/README.md\`**.
 
 `
       : `## Agent hooks (Claude Code)
 
-This project includes **Claude Code** hooks under **\`.claude/\`** (\`settings.json\`, \`hooks/*.sh\`, \`commands/handbook-review.md\`). Biome plugins in \`tools/biome/plugins/\` check most handbook rules, and a hook runs them on every Claude edit. Other hooks block added comments, steer new components through \`pnpm scaffold\`, and nudge handbook sync. Requires \`bash\`, \`jq\`, \`git\`, and \`node\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.claude/hooks/README.md\`**.
+This project includes **Claude Code** hooks under **\`.claude/\`** (\`settings.json\`, \`hooks/*.sh\`, \`commands/handbook-review.md\`). Biome and its \`tools/biome/plugins/\` check most handbook rules; hooks run them on every Claude edit and format the file. Other hooks block added comments, steer new components through \`pnpm scaffold\`, and nudge handbook sync. Requires \`bash\`, \`jq\`, \`git\`, and \`node\` on PATH. Run **\`/handbook-review\`** to check a branch against the handbook. See **\`.claude/hooks/README.md\`**.
 
 `;
 

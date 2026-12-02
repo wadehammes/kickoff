@@ -33,6 +33,15 @@ export const getLintHandbookEditMjs = (tooling: "cursor" | "claude"): string =>
     `const TOOLING = "${tooling}";`,
   );
 
+export const FORMAT_BIOME_HOOK = "format-biome.mjs";
+
+/** Formats the edited file, and every changed file at stop, the way CI checks. */
+export const getFormatBiomeMjs = (tooling: "cursor" | "claude"): string =>
+  readScaffoldAsset(sharedHooksAssetDir, FORMAT_BIOME_HOOK).replace(
+    'const TOOLING = "claude";',
+    `const TOOLING = "${tooling}";`,
+  );
+
 export const AGENT_HOOK_SCRIPT_NAMES = [
   "session-handbook-routing.sh",
   "block-added-comments.sh",
@@ -72,7 +81,7 @@ export const getCursorHookScriptNames = (a: ProjectAnswers): string[] => [
 
 export const getCursorHooksLib = (): string => {
   return `#!/usr/bin/env bash
-# Shared helpers for Cursor hooks (adapted from rhythm-marketing .claude hooks).
+# Shared helpers for Cursor hooks.
 
 hook_input() {
   INPUT="$(cat)"
@@ -143,7 +152,7 @@ ${readScaffoldAsset(cursorHooksAssetDir, "lib-stop-helpers.sh")}`;
 
 export const getClaudeHooksLib = (): string => {
   return `#!/usr/bin/env bash
-# Shared helpers for Claude Code hooks (adapted from rhythm-marketing .claude hooks).
+# Shared helpers for Claude Code hooks.
 
 hook_input() {
   INPUT="$(cat)"
@@ -605,6 +614,11 @@ export const getCursorHooksJson = (a: ProjectAnswers): string => {
         preToolUse,
         postToolUse: [
           {
+            command: `.cursor/hooks/${FORMAT_BIOME_HOOK} edit`,
+            matcher: "Write|StrReplace",
+            timeout: 30,
+          },
+          {
             command: `.cursor/hooks/${LINT_HANDBOOK_EDIT_HOOK} after`,
             matcher: "Write|StrReplace",
             timeout: 30,
@@ -621,6 +635,11 @@ export const getCursorHooksJson = (a: ProjectAnswers): string => {
           },
         ],
         stop: [
+          {
+            command: `.cursor/hooks/${FORMAT_BIOME_HOOK} stop`,
+            loop_limit: 1,
+            timeout: 60,
+          },
           {
             command: ".cursor/hooks/session-stop-checks.sh",
             loop_limit: 1,
@@ -753,6 +772,10 @@ export const getClaudeSettingsJson = (a: ProjectAnswers): string => {
         PostToolUse: [
           {
             matcher: "Write|Edit",
+            ...hook(`.claude/hooks/${FORMAT_BIOME_HOOK} edit`),
+          },
+          {
+            matcher: "Write|Edit",
             ...hook(`.claude/hooks/${LINT_HANDBOOK_EDIT_HOOK} after`),
           },
           {
@@ -765,6 +788,7 @@ export const getClaudeSettingsJson = (a: ProjectAnswers): string => {
           },
         ],
         Stop: [
+          hook(`.claude/hooks/${FORMAT_BIOME_HOOK} stop`),
           hook(".claude/hooks/handbook-drift-check.mjs"),
           ...(usesCms(a)
             ? [hook(".claude/hooks/block-generated-types.sh")]
@@ -825,7 +849,7 @@ const getCommandsSection = (dir: string): string => `## Commands
 
 const getBiomeRulesSection = (): string => `## Handbook rules in Biome
 
-Most handbook rules a pattern can match live in Biome, not in these hooks: its own \`noEnum\`, \`noRestrictedImports\` (no \`../\`), and \`noBarrelFile\` in \`biome.json\`, and one GritQL plugin per rule Biome doesn't ship in [\`${BIOME_PLUGIN_DIR}/\`](../../${BIOME_PLUGIN_DIR}/). They run in the editor, in \`pnpm lint\`, and in CI, so code a person writes gets the same checks. \`${LINT_HANDBOOK_EDIT_HOOK}\` makes sure an agent hears about a break as soon as it makes one.
+Most handbook rules a pattern can match live in Biome, not in these hooks: its own rules in \`biome.json\` (\`noEnum\`, \`noRestrictedImports\` for \`../\`, \`noBarrelFile\`, \`noLeakedRender\`, the a11y and TanStack Query rules, and the test rules like \`noFocusedTests\`), and one GritQL plugin per rule Biome doesn't ship in [\`${BIOME_PLUGIN_DIR}/\`](../../${BIOME_PLUGIN_DIR}/). They run in the editor, in \`pnpm lint\`, and in CI, so code a person writes gets the same checks. \`${LINT_HANDBOOK_EDIT_HOOK}\` makes sure an agent hears about a break as soon as it makes one.
 
 To add a rule, add a \`.grit\` file to \`${BIOME_PLUGIN_DIR}/\` with a message that ends with \`See docs/handbook/<page>.md#<section>.\`, list it in \`biome.json\` (under an override's \`plugins\` with \`includes\` to scope it), add code it must flag and code it must allow to \`${BIOME_PLUGIN_TEST}\`, and make sure that section of the handbook states the rule. \`pnpm test:biome-plugins\` runs those cases, in CI too. Keep regexes capture-free, like \`(?:…)\`; a capture group crashes the plugin.
 `;
@@ -833,7 +857,7 @@ To add a rule, add a \`.grit\` file to \`${BIOME_PLUGIN_DIR}/\` with a message t
 export const getCursorHooksReadme = (): string => {
   return `# Cursor hooks
 
-Project hooks that keep agent work aligned with \`docs/handbook/\`. Adapted from rhythm-marketing / filtermydiscogs for Cursor's hook format.
+Project hooks that keep agent work aligned with \`docs/handbook/\`.
 
 Config: [\`.cursor/hooks.json\`](../hooks.json). Scripts: [\`.cursor/hooks/\`](./).
 
@@ -847,6 +871,7 @@ Shared team files under \`.cursor/\` are tracked in git (\`hooks.json\`, \`hooks
 | \`block-added-comments.sh\` | \`preToolUse\` | Denies edits that add code comments. |
 | \`enforce-scaffold.sh\` | \`preToolUse\` (\`Write\`) | Steers new components through \`pnpm scaffold <Name>\`. |
 | \`${LINT_HANDBOOK_EDIT_HOOK}\` | \`preToolUse\` and \`postToolUse\` | Runs Biome on the file before and after each edit, and reports any handbook rule the edit broke that the file didn't already break. |
+| \`${FORMAT_BIOME_HOOK}\` | \`postToolUse\` and \`stop\` | Formats the file after each edit with Biome, the way CI checks it. At stop, formats every changed file, including ones a shell command wrote, and asks the agent to keep the result. |
 | \`handbook-sync-nudge.sh\` | \`postToolUse\` | Advisory reminder to update the matching handbook chapter. |
 | \`check-css-nesting.sh\` | \`postToolUse\` | Advisory when CSS nests selectors 4+ levels deep. |
 | \`handbook-drift-check.sh\` | \`stop\` | One follow-up if \`src/\` changed without a handbook update. |
@@ -876,7 +901,7 @@ export const getClaudeHooksReadme = (a: ProjectAnswers): string => {
 
   return `# Claude Code hooks
 
-Project hooks that keep agent work aligned with \`docs/handbook/\`. Adapted from rhythm-marketing for Claude Code's \`.claude/settings.json\` format.
+Project hooks that keep agent work aligned with \`docs/handbook/\`.
 
 Config: [\`.claude/settings.json\`](../settings.json). Scripts: [\`.claude/hooks/\`](./).
 
@@ -890,6 +915,7 @@ Shared team files under \`.claude/\` are tracked in git (\`settings.json\`, \`ho
 | \`block-added-comments.sh\` | \`PreToolUse\` | Denies edits that add code comments. |
 | \`enforce-scaffold.sh\` | \`PreToolUse\` (\`Write\`) | Steers new components through \`pnpm scaffold <Name>\`. |
 | \`${LINT_HANDBOOK_EDIT_HOOK}\` | \`PreToolUse\` and \`PostToolUse\` | Runs Biome on the file before and after each edit, and reports any handbook rule the edit broke that the file didn't already break. |
+| \`${FORMAT_BIOME_HOOK}\` | \`PostToolUse\` and \`Stop\` | Formats the file after each edit with Biome, the way CI checks it. At stop, formats every changed file, including ones a shell command wrote, and asks Claude to keep the result. |
 | \`handbook-sync-nudge.sh\` | \`PostToolUse\` | Advisory reminder to update the matching handbook chapter. |
 | \`check-css-nesting.sh\` | \`PostToolUse\` | Advisory when CSS nests selectors 4+ levels deep. |
 | \`handbook-drift-check.mjs\` | \`Stop\` | One follow-up if \`src/\` changed without a handbook update. |

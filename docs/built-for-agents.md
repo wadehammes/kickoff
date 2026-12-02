@@ -16,11 +16,12 @@ Made your site with an older kickoff? [`kickoff migrate`](kickoff-migrate.md) br
 
 ## Rules that enforce themselves
 
-A rule that's only written down is a suggestion. Most of the handbook's rules that a pattern can match live in Biome. Its own rules cover `src/` imports, barrel files, and enums. One GritQL plugin per rule in `tools/biome/plugins/` covers the rest: arrow functions, no `React.FC`, the object form of `classNames`, no `margin-top`, nested `@media`, and factories and test mocks where the handbook puts them. They're errors, so they run in the editor, in `pnpm lint`, and in CI, for people and agents alike. Each plugin ships with cases it must flag and allow (`pnpm test:biome-plugins`), and each message links to the section that states its rule.
+A rule that's only written down is a suggestion. Most of the handbook's rules that a pattern can match live in Biome. Its own rules cover `src/` imports, barrel files, enums, `&&` renders, `any`, accessible markup, TanStack Query, floating promises, and tests left on `.only` or `.skip`. One GritQL plugin per rule in `tools/biome/plugins/` covers the rest: arrow functions, no `React.FC`, the object form of `classNames`, no `margin-top`, nested `@media`, factories and test mocks where the handbook puts them, `useQuery` only in hook files, and `userEvent.setup()` over `fireEvent`. They're errors, so they run in the editor, in `pnpm lint`, and in CI, for people and agents alike. Each plugin ships with cases it must flag and allow (`pnpm test:biome-plugins`), and each message links to the section that states its rule.
 
 Cursor or Claude Code hooks cover the rest, on every edit:
 
 - Biome runs on the file before and after the edit, and the agent hears about any rule the edit broke right away. An older file that already breaks one can still be edited.
+- Biome formats the file after each edit, and again at the end for anything a shell command changed, so an agent's work never fails CI on formatting.
 - Edits are blocked when they add code comments or a component folder that didn't come from `pnpm scaffold`.
 - So are destructive git commands, force pushes to protected branches, and hand edits to generated CMS types.
 - After each edit, the agent hears which handbook page the change touches.

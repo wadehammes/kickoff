@@ -214,6 +214,7 @@ describe("generateProject", () => {
     };
     expect(hooks.hooks?.beforeShellExecution?.length).toBeGreaterThan(0);
     expect(hooks.hooks?.stop?.map((h) => h.command)).toEqual([
+      ".cursor/hooks/format-biome.mjs stop",
       ".cursor/hooks/session-stop-checks.sh",
     ]);
   });
